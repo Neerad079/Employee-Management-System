@@ -8,18 +8,20 @@
 </head>
 <body>
 
-<div class="container" style="max-width: 750px;">
+<div class="container" style="max-width: 780px;">
     <div class="header">
         <div class="title-group">
             <h1 th:text="${isEdit} ? 'Edit Employee' : 'Add New Employee'">Add Employee</h1>
-            <p>Please enter the employee details below</p>
+            <p th:text="${isEdit} ? 'Update employee profile details' : 'New employees start in Onboarding status'">
+                Please enter the employee details below
+            </p>
         </div>
-        <a class="btn btn-secondary btn-sm" th:href="@{/ui/employees}">Back to Directory</a>
+        <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/employees}">Back to Directory</a>
     </div>
 
     <form th:action="${isEdit}
-              ? @{/ui/employees/{id}/edit(id=${employee.employeeId})}
-              : @{/ui/employees}"
+              ? @{/ui/hr/employees/{id}/edit(id=${employee.employeeId})}
+              : @{/ui/hr/employees}"
           th:object="${employee}"
           method="post">
 
@@ -29,6 +31,7 @@
                 <input type="number"
                        id="employeeCode"
                        th:field="*{employeeCode}"
+                       min="1"
                        placeholder="e.g. 101"
                        required>
                 <p class="error-msg"
@@ -53,8 +56,7 @@
                 <input type="text"
                        id="lastName"
                        th:field="*{lastName}"
-                       placeholder="e.g. Doe"
-                       required>
+                       placeholder="e.g. Doe">
                 <p class="error-msg"
                    th:if="${#fields.hasErrors('lastName')}"
                    th:errors="*{lastName}"></p>
@@ -116,8 +118,8 @@
                        id="salary"
                        th:field="*{salary}"
                        min="0"
-                       step="any"
-                       placeholder="e.g. 75000"
+                       step="0.01"
+                       placeholder="e.g. 75000.00"
                        required>
                 <p class="error-msg"
                    th:if="${#fields.hasErrors('salary')}"
@@ -136,15 +138,17 @@
             </div>
 
             <div class="form-group">
-                <label for="status">Status</label>
-                <select id="status" th:field="*{status}" required>
-                    <option value="">Select status</option>
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
+                <label for="managerId">Reporting Manager (Optional)</label>
+                <select id="managerId" th:field="*{managerId}">
+                    <option value="">-- No Manager --</option>
+                    <option th:each="mgr : ${managers}"
+                            th:value="${mgr.employeeId}"
+                            th:text="${mgr.fullName() + ' (' + mgr.employeeCode + ')'}">
+                    </option>
                 </select>
                 <p class="error-msg"
-                   th:if="${#fields.hasErrors('status')}"
-                   th:errors="*{status}"></p>
+                   th:if="${#fields.hasErrors('managerId')}"
+                   th:errors="*{managerId}"></p>
             </div>
         </div>
 
@@ -154,7 +158,7 @@
                     th:text="${isEdit} ? 'Update Employee' : 'Save Employee'">
                 Save Employee
             </button>
-            <a class="btn btn-secondary" th:href="@{/ui/employees}">Cancel</a>
+            <a class="btn btn-secondary" th:href="@{/ui/hr/employees}">Cancel</a>
         </div>
 
     </form>

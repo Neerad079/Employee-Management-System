@@ -13,7 +13,7 @@ body {
 }
 
 .container {
-    max-width: 1100px;
+    max-width: 1180px;
     margin: 0 auto;
     background: #ffffff;
     border-radius: 12px;
@@ -54,6 +54,30 @@ body {
     margin-bottom: 20px;
     font-size: 0.9rem;
     font-weight: 500;
+}
+
+.alert-error {
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+/* Search Bar */
+.search-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.search-bar input {
+    flex: 1;
+    min-width: 240px;
 }
 
 /* Button Utilities */
@@ -127,6 +151,7 @@ th {
     padding: 12px 14px;
     font-weight: 600;
     color: #475569;
+    white-space: nowrap;
 }
 
 td {
@@ -153,6 +178,12 @@ tbody tr:hover {
     border-radius: 9999px;
     font-size: 0.75rem;
     font-weight: 600;
+    white-space: nowrap;
+}
+
+.badge-onboarding {
+    background-color: #dbeafe;
+    color: #1d4ed8;
 }
 
 .badge-active {
@@ -160,7 +191,12 @@ tbody tr:hover {
     color: #15803d;
 }
 
-.badge-inactive {
+.badge-notice {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.badge-exited {
     background-color: #f1f5f9;
     color: #64748b;
 }
@@ -185,7 +221,7 @@ label {
     margin-bottom: 6px;
 }
 
-input, select {
+input, select, textarea {
     width: 100%;
     padding: 9px 12px;
     border: 1px solid #cbd5e1;
@@ -197,7 +233,7 @@ input, select {
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-input:focus, select:focus {
+input:focus, select:focus, textarea:focus {
     outline: none;
     border-color: #3b82f6;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
