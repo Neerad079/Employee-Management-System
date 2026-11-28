@@ -1,31 +1,35 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
 
 spring:
   application:
     name: employee-management
 
-  # MySQL Database Configuration
+  # MySQL Database Configuration (override via environment variables in non-local envs)
   datasource:
-    url: jdbc:mysql://localhost:3306/employee_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: root
-    password: password # Replace with your MySQL password
+    url: ${DB_URL:jdbc:mysql://localhost:3306/employee_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:password}
     driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # Flyway owns all schema changes; Hibernate only validates entities against it
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
 
   # JPA / Hibernate Configuration
   jpa:
     hibernate:
-      ddl-auto: update # Automatically updates the database schema based on entities
-    show-sql: true # Prints executed SQL queries in the console
+      ddl-auto: validate
+    show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
-        format_sql: true # Formats the printed SQL queries
-
+        format_sql: true
     open-in-view: false
 
-  # Thymeleaf Configuration (Template Engine)
+  # Thymeleaf Configuration
   thymeleaf:
-    cache: false # Disable caching for development so template changes reflect immediately
+    cache: false
     prefix: classpath:/templates/
     suffix: .html
     mode: HTML
