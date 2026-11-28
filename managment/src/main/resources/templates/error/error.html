@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${errorTitle != null ? errorTitle : 'Error'}">Error</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="container" style="max-width: 600px; text-align: center; margin-top: 60px;">
+    <h1 style="font-size: 2rem; margin-bottom: 8px; color: #0f172a;"
+        th:text="${statusCode != null ? statusCode + ' - ' + errorTitle : 'Something went wrong'}">Error</h1>
+    <p style="color: #64748b; margin-bottom: 24px;"
+       th:text="${errorMessage != null ? errorMessage : 'An unexpected error occurred.'}">
+        Error details
+    </p>
+    <div>
+        <a class="btn btn-primary" th:href="@{/ui/hr/employees}">Back to Employee Directory</a>
+    </div>
+</div>
+
+</body>
+</html>

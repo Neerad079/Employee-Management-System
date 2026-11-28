@@ -1,0 +1,190 @@
+package employee.managment.employee;
+
+import employee.managment.common.exception.DuplicateFieldException;
+import employee.managment.common.exception.InvalidStateException;
+import employee.managment.common.exception.ResourceNotFoundException;
+import employee.managment.employee.dto.CreateEmployeeRequest;
+import employee.managment.employee.dto.EmployeeResponse;
+import employee.managment.employee.dto.UpdateEmployeeRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+
+@Service
+@Transactional(readOnly = true)
+public class EmployeeService {
+
+    private final EmployeeRepository employeeRepository;
+
+    public EmployeeService(EmployeeRepository employeeRepository) {
+        this.employeeRepository = employeeRepository;
+    }
+
+    public List<EmployeeResponse> getAllEmployees() {
+        return employeeRepository.findAllByOrderByEmployeeIdAsc()
+                .stream()
+                .map(EmployeeMapper::toResponse)
+                .toList();
+    }
+
+    public EmployeeResponse getEmployeeById(Long id) {
+        Employee employee = findEmployeeOrThrow(id);
+        return EmployeeMapper.toResponse(employee);
+    }
+
+    public List<EmployeeResponse> searchEmployees(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return getAllEmployees();
+        }
+        return employeeRepository.searchEmployees(keyword.trim())
+                .stream()
+                .map(EmployeeMapper::toResponse)
+                .toList();
+    }
+
+    public List<EmployeeResponse> getAvailableManagers(Long excludeEmployeeId) {
+        return employeeRepository.findByStatusNotOrderByFirstNameAsc(EmployeeStatus.EXITED)
+                .stream()
+                .filter(emp -> excludeEmployeeId == null || !emp.getEmployeeId().equals(excludeEmployeeId))
+                .map(EmployeeMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public EmployeeResponse createEmployee(CreateEmployeeRequest request) {
+        String normalizedEmail = normalizeEmail(request.email());
+
+        if (employeeRepository.existsByEmployeeCode(request.employeeCode())) {
+            throw new DuplicateFieldException("employeeCode", "Employee code already exists");
+        }
+        if (employeeRepository.existsByEmailIgnoreCase(normalizedEmail)) {
+            throw new DuplicateFieldException("email", "Email already exists");
+        }
+
+        Employee manager = resolveManager(request.managerId(), null);
+
+        Employee employee = Employee.builder()
+                .employeeCode(request.employeeCode())
+                .firstName(request.firstName().trim())
+                .lastName(trimToNull(request.lastName()))
+                .email(normalizedEmail)
+                .phoneNo(request.phoneNo().trim())
+                .department(request.department().trim())
+                .designation(request.designation().trim())
+                .salary(request.salary())
+                .joiningDate(request.joiningDate())
+                .status(EmployeeStatus.ONBOARDING)
+                .manager(manager)
+                .build();
+
+        Employee saved = employeeRepository.save(employee);
+        return EmployeeMapper.toResponse(saved);
+    }
+
+    @Transactional
+    public EmployeeResponse updateEmployee(Long id, UpdateEmployeeRequest request) {
+        Employee employee = findEmployeeOrThrow(id);
+
+        if (employee.getStatus() == EmployeeStatus.EXITED) {
+            throw new InvalidStateException("Exited employee records are read-only and cannot be modified");
+        }
+
+        String normalizedEmail = normalizeEmail(request.email());
+
+        if (employeeRepository.existsByEmployeeCodeAndEmployeeIdNot(request.employeeCode(), id)) {
+            throw new DuplicateFieldException("employeeCode", "Employee code already exists");
+        }
+        if (employeeRepository.existsByEmailIgnoreCaseAndEmployeeIdNot(normalizedEmail, id)) {
+            throw new DuplicateFieldException("email", "Email already exists");
+        }
+
+        Employee manager = resolveManager(request.managerId(), id);
+
+        employee.setEmployeeCode(request.employeeCode());
+        employee.setFirstName(request.firstName().trim());
+        employee.setLastName(trimToNull(request.lastName()));
+        employee.setEmail(normalizedEmail);
+        employee.setPhoneNo(request.phoneNo().trim());
+        employee.setDepartment(request.department().trim());
+        employee.setDesignation(request.designation().trim());
+        employee.setSalary(request.salary());
+        employee.setJoiningDate(request.joiningDate());
+        employee.setManager(manager);
+
+        Employee saved = employeeRepository.save(employee);
+        return EmployeeMapper.toResponse(saved);
+    }
+
+    @Transactional
+    public EmployeeResponse transitionStatus(Long id, EmployeeStatus targetStatus) {
+        Employee employee = findEmployeeOrThrow(id);
+        EmployeeStatus currentStatus = employee.getStatus();
+
+        if (!currentStatus.canTransitionTo(targetStatus)) {
+            throw new InvalidStateException(
+                    "Cannot transition employee status from " + currentStatus + " to " + targetStatus
+            );
+        }
+
+        employee.setStatus(targetStatus);
+        if (targetStatus == EmployeeStatus.EXITED) {
+            employee.setExitDate(LocalDate.now());
+        }
+
+        Employee saved = employeeRepository.save(employee);
+        return EmployeeMapper.toResponse(saved);
+    }
+
+    /**
+     * Soft-deletes an employee by marking them EXITED and recording exitDate.
+     * Employee records are never physically deleted from the database.
+     */
+    @Transactional
+    public EmployeeResponse deactivateEmployee(Long id) {
+        Employee employee = findEmployeeOrThrow(id);
+
+        if (employee.getStatus() == EmployeeStatus.EXITED) {
+            throw new InvalidStateException("Employee with id " + id + " is already exited");
+        }
+
+        employee.setStatus(EmployeeStatus.EXITED);
+        employee.setExitDate(LocalDate.now());
+
+        Employee saved = employeeRepository.save(employee);
+        return EmployeeMapper.toResponse(saved);
+    }
+
+    private Employee findEmployeeOrThrow(Long id) {
+        return employeeRepository.findWithManagerByEmployeeId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee with id " + id + " not found"));
+    }
+
+    private Employee resolveManager(Long managerId, Long selfId) {
+        if (managerId == null) {
+            return null;
+        }
+        if (selfId != null && managerId.equals(selfId)) {
+            throw new IllegalArgumentException("An employee cannot be their own manager");
+        }
+        Employee manager = employeeRepository.findById(managerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Manager with id " + managerId + " not found"));
+        if (manager.getStatus() == EmployeeStatus.EXITED) {
+            throw new InvalidStateException("Cannot assign an exited employee as manager");
+        }
+        return manager;
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String trimToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+}

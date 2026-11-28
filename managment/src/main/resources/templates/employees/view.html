@@ -3,18 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Employee Details</title>
+    <title>Employee Details - HR Portal</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 
-<div class="container" style="max-width: 700px;">
+<div class="container" style="max-width: 720px;">
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
     <div class="header">
         <div class="title-group">
-            <h1>Employee Details</h1>
-            <p>Profile information and records</p>
+            <h1 th:text="${employee.fullName()}">Employee Details</h1>
+            <p>Profile information and lifecycle status</p>
         </div>
-        <a class="btn btn-secondary btn-sm" th:href="@{/ui/employees}">Back to Directory</a>
+        <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/employees}">Back to Directory</a>
     </div>
 
     <table class="detail-table">
@@ -32,7 +35,7 @@
         </tr>
         <tr>
             <th>Last Name</th>
-            <td th:text="${employee.lastName}"></td>
+            <td th:text="${employee.lastName != null ? employee.lastName : '-'}"></td>
         </tr>
         <tr>
             <th>Email</th>
@@ -52,27 +55,48 @@
         </tr>
         <tr>
             <th>Salary</th>
-            <td th:text="${employee.salary}"></td>
+            <td th:text="${#numbers.formatDecimal(employee.salary, 1, 'COMMA', 2, 'POINT')}"></td>
+        </tr>
+        <tr>
+            <th>Reporting Manager</th>
+            <td th:text="${employee.managerName != null ? employee.managerName : '-'}"></td>
         </tr>
         <tr>
             <th>Joining Date</th>
             <td th:text="${employee.joiningDate}"></td>
         </tr>
+        <tr th:if="${employee.exitDate != null}">
+            <th>Exit Date</th>
+            <td th:text="${employee.exitDate}"></td>
+        </tr>
         <tr>
             <th>Status</th>
             <td>
-                <span th:text="${employee.status}"
-                      th:class="${employee.status == 'Active' ? 'badge badge-active' : 'badge badge-inactive'}">
+                <span th:text="${employee.status.displayName}"
+                      th:class="${employee.status.name() == 'ACTIVE' ? 'badge badge-active'
+                                 : (employee.status.name() == 'ONBOARDING' ? 'badge badge-onboarding'
+                                 : (employee.status.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
+                                 : 'badge badge-exited'))}">
                 </span>
             </td>
+        </tr>
+        <tr>
+            <th>Created At</th>
+            <td th:text="${#temporals.format(employee.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+        </tr>
+        <tr>
+            <th>Updated At</th>
+            <td th:text="${#temporals.format(employee.updatedAt, 'yyyy-MM-dd HH:mm')}"></td>
         </tr>
     </table>
 
     <div class="form-actions">
-        <a class="btn btn-primary" th:href="@{/ui/employees/{id}/edit(id=${employee.employeeId})}">
+        <a th:if="${employee.status.name() != 'EXITED'}"
+           class="btn btn-primary"
+           th:href="@{/ui/hr/employees/{id}/edit(id=${employee.employeeId})}">
             Edit Employee
         </a>
-        <a class="btn btn-secondary" th:href="@{/ui/employees}">Back to Employee List</a>
+        <a class="btn btn-secondary" th:href="@{/ui/hr/employees}">Back to Employee List</a>
     </div>
 </div>
 
