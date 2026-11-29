@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HR Portal — Animated Architecture Walkthrough (Phases 0–2)</title>
+  <title>HR Portal — Animated Architecture Walkthrough (Phases 0–3)</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -232,6 +232,22 @@
     .b-p0 { background: var(--primary-soft); color: var(--primary); }
     .b-p1 { background: var(--purple-soft); color: var(--purple); }
     .b-p2 { background: var(--success-soft); color: var(--success); }
+    .b-p3 { background: var(--warn-soft); color: var(--warn); }
+
+    /* Interactive Calendar Grid (Phase 3) */
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .cal-hdr { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--muted); padding: 4px 0; }
+    .cal-day {
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 6px; text-align: center;
+      background: var(--surface); cursor: pointer; transition: all 0.15s; user-select: none;
+    }
+    .cal-day:hover { border-color: var(--primary); }
+    .cal-day .d-num { font-size: 0.85rem; font-weight: 700; }
+    .cal-day .d-tag { font-size: 0.66rem; color: var(--muted); margin-top: 2px; }
+    .cal-day.weekend { background: var(--surface-2); opacity: 0.72; }
+    .cal-day.holiday { background: var(--warn-soft); border-color: var(--warn); }
+    .cal-day.counted { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+    .cal-day.skipped-in-range { border: 2px dashed var(--muted); }
 
     /* State Machine Log */
     .sm-log {
@@ -275,14 +291,14 @@
   <header class="topbar">
     <div>
       <h1>HR Portal — Animated Code Walkthrough</h1>
-      <p>Interactive visual guide to how your Spring Boot 4 codebase runs across Phases 0, 1, and 2</p>
+      <p>Interactive visual guide to how your Spring Boot 4 codebase runs across Phases 0, 1, 2, and 3</p>
     </div>
     <div class="topbar-right">
       <div class="roadmap" title="Completed phases">
         <span class="phase-pill done">P0 Cleanup</span>
         <span class="phase-pill done">P1 Auth</span>
-        <span class="phase-pill current">P2 Lifecycle</span>
-        <span class="phase-pill">P3 Leave</span>
+        <span class="phase-pill done">P2 Lifecycle</span>
+        <span class="phase-pill current">P3 Leave</span>
         <span class="phase-pill">P4 Onboard</span>
         <span class="phase-pill">P5 Offboard</span>
         <span class="phase-pill">P6 Polish</span>
@@ -296,6 +312,7 @@
     <button class="tab-btn active" data-tab="p0">Phase 0 · Architecture &amp; Flyway</button>
     <button class="tab-btn" data-tab="p1">Phase 1 · Security Filter Chain &amp; CSRF</button>
     <button class="tab-btn" data-tab="p2">Phase 2 · Lifecycle &amp; State Machine</button>
+    <button class="tab-btn" data-tab="p3">Phase 3 · Leave Management</button>
     <button class="tab-btn" data-tab="map">Database ER &amp; File Map</button>
   </nav>
 
@@ -726,13 +743,145 @@
     </div>
   </section>
 
-  <!-- ==================== TAB 4: ER & FILE MAP ==================== -->
+  <!-- ==================== TAB 4: PHASE 3 (LEAVE) ==================== -->
+  <section id="tab-p3" class="panel">
+    <!-- Part A: Animated Leave Pipeline & State Machine -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 3A: Leave Request Validation, Overlap Check &amp; Atomic Approval</h2>
+          <p>Watch how <code>LeaveRequestService</code> enforces every rule before saving or atomically deducting balance.</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <button class="btn btn-primary" id="p3-play">▶ Play</button>
+          <button class="btn" id="p3-prev">◀ Prev</button>
+          <button class="btn" id="p3-next">Next ▶</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn selected" data-p3-scenario="happy">1. Apply + Atomic Approve</button>
+        <button class="btn" data-p3-scenario="overlap">2. Overlap Blocked (409)</button>
+        <button class="btn" data-p3-scenario="balance">3. Low Balance (422)</button>
+        <button class="btn" data-p3-scenario="reject">4. Reject &amp; Self-Review Guard</button>
+        <button class="btn" data-p3-scenario="cancel">5. Owner Cancel vs Final State</button>
+        <span class="spacer"></span>
+        <div class="step-dots" id="p3-dots"></div>
+      </div>
+
+      <div class="stage-wrap">
+        <svg class="diagram" viewBox="0 0 980 280" id="svg-p3">
+          <path id="p3-e1" class="edge-line" d="M 145 84 L 190 84" marker-end="url(#arr)" />
+          <path id="p3-e2" class="edge-line" d="M 335 84 L 380 84" marker-end="url(#arr)" />
+          <path id="p3-e3" class="edge-line" d="M 525 84 L 570 84" marker-end="url(#arr)" />
+          <path id="p3-e4" class="edge-line" d="M 715 84 L 760 84" marker-end="url(#arr)" />
+          <path id="p3-e-hr" class="edge-line" d="M 855 124 L 855 182" marker-end="url(#arr)" />
+          <path id="p3-e-bal" class="edge-line" d="M 755 218 L 570 218" marker-end="url(#arr)" />
+          <path id="p3-e-can" class="edge-line" d="M 380 218 L 220 218" marker-end="url(#arr)" />
+
+          <g class="node-group" id="p3-n-emp" transform="translate(15,44)">
+            <rect class="node-rect" width="130" height="80" />
+            <text class="node-title" x="65" y="32">Employee</text>
+            <text class="node-sub" x="65" y="50">POST /me/leaves</text>
+            <text class="node-sub" x="65" y="65">ID from Principal</text>
+          </g>
+
+          <g class="node-group" id="p3-n-calc" transform="translate(190,44)">
+            <rect class="node-rect" width="145" height="80" />
+            <text class="node-title" x="72" y="30">WorkingDays</text>
+            <text class="node-sub" x="72" y="48">Excludes Sat/Sun</text>
+            <text class="node-sub" x="72" y="64">&amp; holiday table</text>
+          </g>
+
+          <g class="node-group" id="p3-n-ovl" transform="translate(380,44)">
+            <rect class="node-rect" width="145" height="80" />
+            <text class="node-title" x="72" y="30">Overlap Query</text>
+            <text class="node-sub" x="72" y="48">start &lt;= end &amp;&amp;</text>
+            <text class="node-sub" x="72" y="64">PENDING/APPROVED</text>
+          </g>
+
+          <g class="node-group" id="p3-n-chk" transform="translate(570,44)">
+            <rect class="node-rect" width="145" height="80" />
+            <text class="node-title" x="72" y="30">Balance Check</text>
+            <text class="node-sub" x="72" y="48">days &lt;= remaining</text>
+            <text class="node-sub" x="72" y="64">else 422 Error</text>
+          </g>
+
+          <g class="node-group" id="p3-n-pend" transform="translate(760,44)">
+            <rect class="node-rect" width="195" height="80" />
+            <text class="node-title" x="97" y="32">Saved: PENDING</text>
+            <text class="node-sub" x="97" y="50">Enters HR Queue</text>
+            <text class="node-sub" x="97" y="65">/ui/hr/leaves</text>
+          </g>
+
+          <g class="node-group" id="p3-n-hr" transform="translate(755,182)">
+            <rect class="node-rect" width="200" height="72" />
+            <text class="node-title" x="100" y="28">HR Review (@PreAuthorize)</text>
+            <text class="node-sub" x="100" y="46">Blocks self-review (403)</text>
+            <text class="node-sub" x="100" y="61">Reject needs comment (400)</text>
+          </g>
+
+          <g class="node-group" id="p3-n-tx" transform="translate(380,182)">
+            <rect class="node-rect" width="190" height="72" />
+            <text class="node-title" x="95" y="28">@Transactional Atomic</text>
+            <text class="node-sub" x="95" y="46">status = APPROVED</text>
+            <text class="node-sub" x="95" y="61">+ balance.used += days</text>
+          </g>
+
+          <g class="node-group" id="p3-n-final" transform="translate(20,182)">
+            <rect class="node-rect" width="200" height="72" />
+            <text class="node-title" x="100" y="28">Final States</text>
+            <text class="node-sub" x="100" y="46">APPROVED · REJECTED</text>
+            <text class="node-sub" x="100" y="61">CANCELLED (no further edit)</text>
+          </g>
+
+          <g id="p3-packet" class="packet" transform="translate(80, 26)">
+            <circle r="11" fill="#2563eb" />
+            <circle r="16" fill="none" stroke="#2563eb" stroke-width="2" opacity="0.45" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="narrator" id="p3-narrator">
+        <div>
+          <div class="narrator-step" id="p3-step-label">STEP 1</div>
+          <div class="narrator-title" id="p3-title"></div>
+          <div class="narrator-body" id="p3-body"></div>
+        </div>
+        <div id="p3-files"></div>
+      </div>
+    </div>
+
+    <!-- Part B: Interactive Working-Days Calculator Playground -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 3B: Interactive Working-Days &amp; Balance Playground</h2>
+          <p>Click a <strong>Start Date</strong> and an <strong>End Date</strong> on the calendar below (simulated remaining balance = <strong>5 days</strong>; Day 3 &amp; Day 11 are public holidays).</p>
+        </div>
+        <button class="btn" id="cal-reset">↺ Reset Range</button>
+      </div>
+
+      <div class="cal-grid" id="cal-grid"></div>
+
+      <div class="narrator" id="cal-result" style="margin-top: 14px;">
+        <div>
+          <div class="narrator-step" id="cal-status">WORKING DAYS CALCULATOR</div>
+          <div class="narrator-title" id="cal-summary">Click any start day and end day above to simulate WorkingDaysCalculator.countWorkingDays()</div>
+          <div class="narrator-body" id="cal-detail">Weekends (Sat/Sun) and amber Holiday cells are skipped automatically!</div>
+        </div>
+        <span class="code-tag" id="cal-badge">Remaining: 5 days</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: ER & FILE MAP ==================== -->
   <section id="tab-map" class="panel">
     <div class="card">
       <div class="card-header">
         <div>
-          <h2>Database Schema (Flyway V1 + V2)</h2>
-          <p>Unidirectional 1:1 link from <code>users.employee_id → employee.employee_id</code> (nullable so pure HR admins don't need an employee row).</p>
+          <h2>Database Schema (Flyway V1 + V2 + V3)</h2>
+          <p><code>V1</code> owns <code>employee</code>, <code>V2</code> adds <code>users</code> (1:1 nullable FK), and <code>V3</code> adds the 4 leave tables.</p>
         </div>
       </div>
 
@@ -769,6 +918,32 @@
           <div class="er-row"><span class="er-col"><span class="fk">FK</span><span class="uk">UK</span>employee_id</span><span class="er-type">BIGINT NULL → employee(employee_id)</span></div>
           <div class="er-row"><span class="er-col">created_at</span><span class="er-type">TIMESTAMP NOT NULL</span></div>
         </div>
+
+        <div class="er-table">
+          <div class="er-head" style="background: var(--warn);">
+            <span>holiday &amp; leave_type</span>
+            <span style="font-size:0.75rem; opacity:0.9;">V3__create_leave_tables.sql</span>
+          </div>
+          <div class="er-row"><span class="er-col"><span class="pk">PK</span>holiday.id</span><span class="er-type">BIGINT AUTO_INCREMENT</span></div>
+          <div class="er-row"><span class="er-col"><span class="uk">UK</span>holiday.holiday_date</span><span class="er-type">DATE NOT NULL</span></div>
+          <div class="er-row"><span class="er-col">holiday.name</span><span class="er-type">VARCHAR(150) NOT NULL</span></div>
+          <div class="er-row"><span class="er-col"><span class="pk">PK</span>leave_type.id</span><span class="er-type">BIGINT AUTO_INCREMENT</span></div>
+          <div class="er-row"><span class="er-col"><span class="uk">UK</span>leave_type.name</span><span class="er-type">VARCHAR(100) NOT NULL</span></div>
+          <div class="er-row"><span class="er-col">leave_type.yearly_quota / carry_forward</span><span class="er-type">INT / BOOLEAN</span></div>
+        </div>
+
+        <div class="er-table">
+          <div class="er-head" style="background: var(--success);">
+            <span>leave_balance &amp; leave_request</span>
+            <span style="font-size:0.75rem; opacity:0.9;">V3__create_leave_tables.sql</span>
+          </div>
+          <div class="er-row"><span class="er-col"><span class="uk">UK</span>leave_balance(emp, type, leave_year)</span><span class="er-type">allocated INT, used INT</span></div>
+          <div class="er-row"><span class="er-col"><span class="pk">PK</span>leave_request.id</span><span class="er-type">BIGINT AUTO_INCREMENT</span></div>
+          <div class="er-row"><span class="er-col"><span class="fk">FK</span>employee_id / leave_type_id</span><span class="er-type">→ employee / leave_type</span></div>
+          <div class="er-row"><span class="er-col">start_date / end_date / days</span><span class="er-type">DATE / DATE / INT</span></div>
+          <div class="er-row"><span class="er-col">status</span><span class="er-type">PENDING|APPROVED|REJECTED|CANCELLED</span></div>
+          <div class="er-row"><span class="er-col"><span class="fk">FK</span>reviewed_by / reviewer_comment</span><span class="er-type">→ users(id) / VARCHAR(500)</span></div>
+        </div>
       </div>
     </div>
 
@@ -783,6 +958,7 @@
           <button class="btn" data-file-filter="p0">Phase 0</button>
           <button class="btn" data-file-filter="p1">Phase 1</button>
           <button class="btn" data-file-filter="p2">Phase 2</button>
+          <button class="btn" data-file-filter="p3">Phase 3</button>
         </div>
       </div>
 
@@ -1069,6 +1245,138 @@
     }
   });
 
+  // ==================== PHASE 3A: LEAVE PIPELINE ====================
+  createFlowPlayer({
+    svgId: "svg-p3", packetId: "p3-packet", dotsId: "p3-dots",
+    playId: "p3-play", prevId: "p3-prev", nextId: "p3-next",
+    narratorId: "p3-narrator", stepLabelId: "p3-step-label",
+    titleId: "p3-title", bodyId: "p3-body", filesId: "p3-files",
+    scenarioAttr: "data-p3-scenario",
+    scenarios: {
+      happy: [
+        { pos: [80, 26], nodes: ["p3-n-emp"], edges: [], title: "1. Employee applies for leave", body: "Employee submits /ui/me/leaves or POST /api/me/leaves. Employee ID comes strictly from CurrentUserService (never from request params).", files: ["MeLeavePageController.java", "MeLeaveRestController.java"] },
+        { pos: [262, 26], nodes: ["p3-n-calc"], edges: ["p3-e1"], title: "2. WorkingDaysCalculator excludes weekends & holidays", body: "Checks endDate >= startDate, startDate >= today, single calendar year, then counts only Mon-Fri days NOT in the holiday table.", files: ["WorkingDaysCalculator.java", "HolidayRepository.java"] },
+        { pos: [452, 26], nodes: ["p3-n-ovl"], edges: ["p3-e2"], title: "3. Overlap check passes", body: "JPQL checks no existing PENDING or APPROVED request for this employee satisfies startDate <= end AND endDate >= start.", files: ["LeaveRequestRepository.java"] },
+        { pos: [642, 26], nodes: ["p3-n-chk"], edges: ["p3-e3"], title: "4. Remaining balance check passes", body: "Looks up leave_balance(employee, leaveType, year) and confirms workingDays <= (allocated - used).", files: ["LeaveBalanceRepository.java", "LeaveRequestService.java"] },
+        { pos: [857, 26], nodes: ["p3-n-pend"], edges: ["p3-e4"], title: "5. Request saved as PENDING in HR queue", body: "No balance is deducted yet! Request appears in HR's /ui/hr/leaves pending queue.", files: ["LeaveRequest.java", "leaves.html"] },
+        { pos: [855, 166], nodes: ["p3-n-hr"], edges: ["p3-e-hr"], title: "6. HR reviews and clicks Approve", body: "@PreAuthorize(\"hasRole('HR')\") verifies role and blocks HR from approving their own request (403).", files: ["LeaveRequestService.java", "HrLeavePageController.java"] },
+        { pos: [475, 166], nodes: ["p3-n-tx", "p3-n-final"], edges: ["p3-e-bal", "p3-e-can"], tone: "success", title: "7. ONE @Transactional method approves + deducts balance", body: "Re-verifies remaining balance, increments balance.used += days, sets status = APPROVED + reviewedBy + reviewedAt. Both DB updates succeed or roll back together!", files: ["LeaveRequestService.java"] }
+      ],
+      overlap: [
+        { pos: [262, 26], nodes: ["p3-n-emp", "p3-n-calc"], edges: ["p3-e1"], title: "1. Working days calculated", body: "Dates are valid and contain working days.", files: ["WorkingDaysCalculator.java"] },
+        { pos: [452, 26], nodes: ["p3-n-ovl"], edges: ["p3-e2"], tone: "danger", title: "2. Overlap detected → 409 InvalidStateException", body: "An existing PENDING or APPROVED leave overlaps these dates. (REJECTED and CANCELLED requests are ignored so employees can re-apply!)", files: ["LeaveRequestRepository.java", "InvalidStateException.java"] }
+      ],
+      balance: [
+        { pos: [452, 26], nodes: ["p3-n-emp", "p3-n-calc", "p3-n-ovl"], edges: ["p3-e1", "p3-e2"], title: "1. Dates valid & no overlap", body: "Suppose employee requests 6 working days when only 4 remain.", files: ["LeaveRequestService.java"] },
+        { pos: [642, 26], nodes: ["p3-n-chk"], edges: ["p3-e3"], tone: "danger", title: "2. InsufficientBalanceException → HTTP 422", body: "Request is rejected cleanly with 422 Unprocessable Content before any row is created.", files: ["InsufficientBalanceException.java", "GlobalExceptionHandler.java"] }
+      ],
+      reject: [
+        { pos: [855, 166], nodes: ["p3-n-pend", "p3-n-hr"], edges: ["p3-e-hr"], tone: "warn", title: "1. HR opens Reject modal on PENDING request", body: "First checks self-review: if HR's employeeId equals the requester's employeeId → 403 AccessDeniedException!", files: ["LeaveRequestService.java", "leaves.html"] },
+        { pos: [120, 166], nodes: ["p3-n-hr", "p3-n-final"], edges: ["p3-e-bal", "p3-e-can"], tone: "danger", title: "2. Comment mandatory (400 if blank) → REJECTED (no deduction)", body: "With a valid comment, status becomes REJECTED (final). Leave balance is NEVER deducted and dates become free again.", files: ["LeaveRequestService.java"] }
+      ],
+      cancel: [
+        { pos: [857, 26], nodes: ["p3-n-emp", "p3-n-pend"], edges: ["p3-e1", "p3-e2", "p3-e3", "p3-e4"], title: "1. Owner clicks Cancel while PENDING", body: "Checks requester == currentUserService.getCurrentEmployeeId() (other employees get 403) and status == PENDING.", files: ["LeaveRequestService.java", "me/leaves.html"] },
+        { pos: [120, 166], nodes: ["p3-n-final"], edges: ["p3-e-can"], tone: "success", title: "2. PENDING → CANCELLED (Final state)", body: "Once CANCELLED, APPROVED, or REJECTED, LeaveStatus.canTransitionTo() blocks any further change with 409 InvalidStateException.", files: ["LeaveStatus.java"] }
+      ]
+    }
+  });
+
+  // ==================== PHASE 3B: WORKING-DAYS CALENDAR PLAYGROUND ====================
+  const calDays = [
+    { day: 1, dow: "Mon", weekend: false, holiday: false },
+    { day: 2, dow: "Tue", weekend: false, holiday: false },
+    { day: 3, dow: "Wed", weekend: false, holiday: true, hName: "Republic Day" },
+    { day: 4, dow: "Thu", weekend: false, holiday: false },
+    { day: 5, dow: "Fri", weekend: false, holiday: false },
+    { day: 6, dow: "Sat", weekend: true, holiday: false },
+    { day: 7, dow: "Sun", weekend: true, holiday: false },
+    { day: 8, dow: "Mon", weekend: false, holiday: false },
+    { day: 9, dow: "Tue", weekend: false, holiday: false },
+    { day: 10, dow: "Wed", weekend: false, holiday: false },
+    { day: 11, dow: "Thu", weekend: false, holiday: true, hName: "Founder Day" },
+    { day: 12, dow: "Fri", weekend: false, holiday: false },
+    { day: 13, dow: "Sat", weekend: true, holiday: false },
+    { day: 14, dow: "Sun", weekend: true, holiday: false }
+  ];
+  let calStart = 1, calEnd = 5;
+  const SIM_BALANCE = 5;
+
+  function renderCal() {
+    const grid = document.getElementById("cal-grid");
+    const headers = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+      .map(d => `<div class="cal-hdr">${d}</div>`).join("");
+    let counted = 0, skippedWk = 0, skippedHol = 0;
+
+    const cells = calDays.map(c => {
+      const inRange = calStart !== null && calEnd !== null && c.day >= calStart && c.day <= calEnd;
+      const isStartOnly = calStart !== null && calEnd === null && c.day === calStart;
+      let cls = "cal-day";
+      if (c.weekend) cls += " weekend";
+      if (c.holiday) cls += " holiday";
+      if (inRange || isStartOnly) {
+        if (!c.weekend && !c.holiday) { cls += " counted"; if (inRange) counted++; }
+        else { cls += " skipped-in-range"; if (inRange) { if (c.weekend) skippedWk++; else skippedHol++; } }
+      }
+      const tag = c.holiday ? c.hName : (c.weekend ? "Weekend" : "Workday");
+      return `<div class="${cls}" data-cal-day="${c.day}">
+        <div class="d-num">Day ${c.day}</div>
+        <div class="d-tag">${tag}</div>
+      </div>`;
+    }).join("");
+
+    grid.innerHTML = headers + cells;
+    grid.querySelectorAll("[data-cal-day]").forEach(el => {
+      el.addEventListener("click", () => {
+        const d = Number(el.getAttribute("data-cal-day"));
+        if (calStart === null || calEnd !== null) {
+          calStart = d; calEnd = null;
+        } else {
+          if (d < calStart) { calEnd = calStart; calStart = d; }
+          else { calEnd = d; }
+        }
+        renderCal();
+      });
+    });
+
+    const box = document.getElementById("cal-result");
+    const status = document.getElementById("cal-status");
+    const summary = document.getElementById("cal-summary");
+    const detail = document.getElementById("cal-detail");
+    const badge = document.getElementById("cal-badge");
+
+    if (calEnd === null) {
+      box.className = "narrator";
+      status.textContent = "PICK END DATE";
+      summary.textContent = `Start selected: Day ${calStart}. Now click an End Date!`;
+      detail.textContent = "Click the same day for a 1-day request, or any later day for a multi-day span.";
+      badge.textContent = `Balance: ${SIM_BALANCE} days`;
+      return;
+    }
+
+    const totalCal = calEnd - calStart + 1;
+    if (counted === 0) {
+      box.className = "narrator danger";
+      status.textContent = "400 BAD REQUEST — ZERO WORKING DAYS";
+      summary.textContent = `Day ${calStart} → Day ${calEnd} (${totalCal} calendar days) = 0 working days`;
+      detail.textContent = `Skipped ${skippedWk} weekend day(s) & ${skippedHol} holiday(s). LeaveRequestService rejects 0-working-day requests!`;
+      badge.textContent = "0 billable days";
+    } else if (counted > SIM_BALANCE) {
+      box.className = "narrator danger";
+      status.textContent = "422 INSUFFICIENT BALANCE EXCEPTION";
+      summary.textContent = `Day ${calStart} → Day ${calEnd} = ${counted} working day(s) > ${SIM_BALANCE} remaining!`;
+      detail.textContent = `Calendar span: ${totalCal}d (excluded ${skippedWk} weekend + ${skippedHol} holiday). Blocked before saving.`;
+      badge.textContent = `Need ${counted} / Have ${SIM_BALANCE}`;
+    } else {
+      box.className = "narrator success";
+      status.textContent = "201 CREATED — VALID PENDING REQUEST";
+      summary.textContent = `Day ${calStart} → Day ${calEnd} = ${counted} working day(s) counted!`;
+      detail.textContent = `Calendar span: ${totalCal}d (automatically excluded ${skippedWk} weekend day(s) + ${skippedHol} holiday(s)). Remaining after approval: ${SIM_BALANCE - counted}d.`;
+      badge.textContent = `${counted} working day(s)`;
+    }
+  }
+  document.getElementById("cal-reset").addEventListener("click", () => { calStart = 1; calEnd = 5; renderCal(); });
+  renderCal();
+
   // ==================== FILE MAP ====================
   const files = [
     { name: "V1__create_employee_table.sql", phase: "p0", desc: "Flyway migration creating the clean 'employee' table with BigDecimal salary, status enum column, manager self-FK, exit_date, and timestamps." },
@@ -1082,15 +1390,20 @@
     { name: "SessionManagementService & AdminUserSeeder", phase: "p1", desc: "Expires all active sessions for an offboarded email via SessionRegistry; seeds the first local HR admin from env vars." },
     { name: "TemporaryPasswordGenerator & UserProvisioningService", phase: "p2", desc: "Generates SecureRandom 12-char temp passwords, creates linked user accounts on employee creation, syncs email edits, and disables accounts on exit." },
     { name: "EmployeeService.java", phase: "p2", desc: "@PreAuthorize(\"hasRole('HR')\"): orchestrates employee CRUD + user provisioning, enforces EmployeeStatus state machine, and soft-deactivates without hard deletes." },
-    { name: "EmployeeProfileService & MeProfile*Controllers", phase: "p2", desc: "@PreAuthorize(\"hasRole('EMPLOYEE')\"): derives identity solely from CurrentUserService for /ui/me/profile and /api/me/profile/phone (read-only except phone)." }
+    { name: "EmployeeProfileService & MeProfile*Controllers", phase: "p2", desc: "@PreAuthorize(\"hasRole('EMPLOYEE')\"): derives identity solely from CurrentUserService for /ui/me/profile and /api/me/profile/phone (read-only except phone)." },
+    { name: "V3__create_leave_tables.sql", phase: "p3", desc: "Flyway V3 creating holiday, leave_type, leave_balance (unique employee+type+year), and leave_request tables." },
+    { name: "WorkingDaysCalculator & LeaveStatus", phase: "p3", desc: "Counts billable Mon-Fri working days excluding organization holidays; LeaveStatus enforces PENDING → APPROVED | REJECTED | CANCELLED." },
+    { name: "HolidayService, LeaveTypeService & LeaveBalanceService", phase: "p3", desc: "HR CRUD for holiday calendar & leave types, single balance allocation/adjustment, and bulk grant to all ACTIVE employees." },
+    { name: "LeaveRequestService", phase: "p3", desc: "Enforces date rules, overlap check, balance check (422), owner-only cancel, HR self-review block (403), mandatory reject comment, and atomic @Transactional approval + balance deduction." },
+    { name: "HrLeave* & MeLeave* Controllers + UI Pages", phase: "p3", desc: "HR pages (/ui/hr/holidays, /ui/hr/leave-types, /ui/hr/leaves with approve/reject modal), Employee page (/ui/me/leaves), and matching /api/hr/** & /api/me/** REST APIs." }
   ];
 
   function renderFiles(filter) {
     const list = document.getElementById("file-list");
     const filtered = filter === "all" ? files : files.filter(f => f.phase === filter);
     list.innerHTML = filtered.map(f => {
-      const label = f.phase === "p0" ? "Phase 0" : f.phase === "p1" ? "Phase 1" : "Phase 2";
-      const cls = f.phase === "p0" ? "b-p0" : f.phase === "p1" ? "b-p1" : "b-p2";
+      const label = f.phase === "p0" ? "Phase 0" : f.phase === "p1" ? "Phase 1" : f.phase === "p2" ? "Phase 2" : "Phase 3";
+      const cls = f.phase === "p0" ? "b-p0" : f.phase === "p1" ? "b-p1" : f.phase === "p2" ? "b-p2" : "b-p3";
       return `<div class="file-item">
         <div class="file-top"><span class="file-name">${f.name}</span><span class="badge ${cls}">${label}</span></div>
         <div class="file-desc">${f.desc}</div>
