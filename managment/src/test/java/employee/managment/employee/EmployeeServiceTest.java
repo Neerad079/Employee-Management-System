@@ -1,9 +1,12 @@
 package employee.managment.employee;
 
+import employee.managment.auth.Role;
+import employee.managment.auth.UserProvisioningService;
 import employee.managment.common.exception.DuplicateFieldException;
 import employee.managment.common.exception.InvalidStateException;
 import employee.managment.common.exception.ResourceNotFoundException;
 import employee.managment.employee.dto.CreateEmployeeRequest;
+import employee.managment.employee.dto.CreatedEmployeeResponse;
 import employee.managment.employee.dto.EmployeeResponse;
 import employee.managment.employee.dto.UpdateEmployeeRequest;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +24,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,20 +33,23 @@ class EmployeeServiceTest {
     @Mock
     private EmployeeRepository employeeRepository;
 
+    @Mock
+    private UserProvisioningService userProvisioningService;
+
     private EmployeeService employeeService;
 
     @BeforeEach
     void setUp() {
-        employeeService = new EmployeeService(employeeRepository);
+        employeeService = new EmployeeService(employeeRepository, userProvisioningService);
     }
 
     @Test
-    void createEmployeeSetsOnboardingStatusAndNormalizesEmail() {
+    void createEmployeeSetsOnboardingStatusNormalizesEmailAndProvisionsAccount() {
         Employee manager = buildEmployee(1L, 100, "Priya", "Nair", "priya@company.com", EmployeeStatus.ACTIVE);
         CreateEmployeeRequest request = new CreateEmployeeRequest(
                 101, "Aarav", "Sharma", "Aarav.Sharma@Company.COM", "9876543210",
                 "Engineering", "Backend Engineer", new BigDecimal("85000.00"),
-                LocalDate.of(2025, 1, 15), 1L
+                LocalDate.of(2025, 1, 15), 1L, Role.EMPLOYEE
         );
 
         when(employeeRepository.existsByEmployeeCode(101)).thenReturn(false);
@@ -55,16 +62,23 @@ class EmployeeServiceTest {
             saved.setUpdatedAt(LocalDateTime.now());
             return saved;
         });
+        when(userProvisioningService.createAccountForEmployee(any(Employee.class), eq(Role.EMPLOYEE)))
+                .thenReturn(new UserProvisioningService.ProvisionedAccount(
+                        50L, "aarav.sharma@company.com", Role.EMPLOYEE, "TmpPass@9876", true
+                ));
 
-        EmployeeResponse response = employeeService.createEmployee(request);
+        CreatedEmployeeResponse created = employeeService.createEmployee(request);
 
         ArgumentCaptor<Employee> captor = ArgumentCaptor.forClass(Employee.class);
         verify(employeeRepository).save(captor.capture());
         assertThat(captor.getValue().getStatus()).isEqualTo(EmployeeStatus.ONBOARDING);
         assertThat(captor.getValue().getEmail()).isEqualTo("aarav.sharma@company.com");
-        assertThat(response.status()).isEqualTo(EmployeeStatus.ONBOARDING);
-        assertThat(response.managerId()).isEqualTo(1L);
-        assertThat(response.managerName()).isEqualTo("Priya Nair");
+        assertThat(created.employee().status()).isEqualTo(EmployeeStatus.ONBOARDING);
+        assertThat(created.employee().managerId()).isEqualTo(1L);
+        assertThat(created.employee().managerName()).isEqualTo("Priya Nair");
+        assertThat(created.temporaryPassword()).isEqualTo("TmpPass@9876");
+        assertThat(created.mustChangePassword()).isTrue();
+        assertThat(created.accountRole()).isEqualTo(Role.EMPLOYEE);
     }
 
     @Test
@@ -79,6 +93,7 @@ class EmployeeServiceTest {
                 .isEqualTo("employeeCode");
 
         verify(employeeRepository, never()).save(any());
+        verifyNoInteractions(userProvisioningService);
     }
 
     @Test
@@ -106,6 +121,22 @@ class EmployeeServiceTest {
         assertThatThrownBy(() -> employeeService.createEmployee(request))
                 .isInstanceOf(InvalidStateException.class)
                 .hasMessageContaining("exited employee as manager");
+    }
+
+    @Test
+    void updateEmployeeSyncsEmailToLinkedUserAccount() {
+        Employee existing = buildEmployee(5L, 105, "Riya", "Sen", "old@company.com", EmployeeStatus.ACTIVE);
+        UpdateEmployeeRequest request = sampleUpdateRequest(105, "New.Riya@Company.com", null);
+
+        when(employeeRepository.findWithManagerByEmployeeId(5L)).thenReturn(Optional.of(existing));
+        when(employeeRepository.existsByEmployeeCodeAndEmployeeIdNot(105, 5L)).thenReturn(false);
+        when(employeeRepository.existsByEmailIgnoreCaseAndEmployeeIdNot("new.riya@company.com", 5L)).thenReturn(false);
+        when(employeeRepository.save(any(Employee.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        EmployeeResponse updated = employeeService.updateEmployee(5L, request);
+
+        assertThat(updated.email()).isEqualTo("new.riya@company.com");
+        verify(userProvisioningService).syncEmailForEmployee(5L, "new.riya@company.com");
     }
 
     @Test
@@ -160,7 +191,7 @@ class EmployeeServiceTest {
     }
 
     @Test
-    void transitionStatusAllowsValidTransitionAndSetsExitDateOnExited() {
+    void transitionStatusToExitedSetsExitDateAndDisablesAccount() {
         Employee emp = buildEmployee(3L, 103, "Kabir", "Mehta", "kabir@company.com", EmployeeStatus.NOTICE_PERIOD);
         when(employeeRepository.findWithManagerByEmployeeId(3L)).thenReturn(Optional.of(emp));
         when(employeeRepository.save(any(Employee.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -169,6 +200,7 @@ class EmployeeServiceTest {
 
         assertThat(response.status()).isEqualTo(EmployeeStatus.EXITED);
         assertThat(response.exitDate()).isEqualTo(LocalDate.now());
+        verify(userProvisioningService).disableAccountForEmployee(3L);
     }
 
     @Test
@@ -179,10 +211,11 @@ class EmployeeServiceTest {
         assertThatThrownBy(() -> employeeService.transitionStatus(3L, EmployeeStatus.EXITED))
                 .isInstanceOf(InvalidStateException.class)
                 .hasMessageContaining("ONBOARDING to EXITED");
+        verifyNoInteractions(userProvisioningService);
     }
 
     @Test
-    void deactivateEmployeeSoftDeletesWithoutCallingDeleteById() {
+    void deactivateEmployeeSoftDeletesAndDisablesLinkedAccount() {
         Employee emp = buildEmployee(4L, 104, "Meera", "Iyer", "meera@company.com", EmployeeStatus.ACTIVE);
         when(employeeRepository.findWithManagerByEmployeeId(4L)).thenReturn(Optional.of(emp));
         when(employeeRepository.save(any(Employee.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -191,6 +224,7 @@ class EmployeeServiceTest {
 
         assertThat(response.status()).isEqualTo(EmployeeStatus.EXITED);
         assertThat(response.exitDate()).isEqualTo(LocalDate.now());
+        verify(userProvisioningService).disableAccountForEmployee(4L);
         verify(employeeRepository, never()).deleteById(any());
         verify(employeeRepository, never()).delete(any());
     }

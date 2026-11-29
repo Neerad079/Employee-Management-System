@@ -1,10 +1,12 @@
 package employee.managment.employee;
 
+import employee.managment.auth.Role;
 import employee.managment.auth.SecurityConfig;
 import employee.managment.common.exception.GlobalExceptionHandler;
 import employee.managment.common.exception.InvalidStateException;
 import employee.managment.common.exception.ResourceNotFoundException;
 import employee.managment.common.exception.UiExceptionHandler;
+import employee.managment.employee.dto.CreatedEmployeeResponse;
 import employee.managment.employee.dto.EmployeeResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,9 +21,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -39,8 +43,11 @@ class HrEmployeeControllerTest {
 
     @Test
     @WithMockUser(username = "hr@company.com", roles = "HR")
-    void restCreateEmployeeReturns201WithLocationHeader() throws Exception {
-        EmployeeResponse created = sampleResponse(10L, EmployeeStatus.ONBOARDING, null);
+    void restCreateEmployeeReturns201WithLocationHeaderAndTemporaryPassword() throws Exception {
+        EmployeeResponse emp = sampleResponse(10L, EmployeeStatus.ONBOARDING, null);
+        CreatedEmployeeResponse created = new CreatedEmployeeResponse(
+                emp, "aarav@company.com", Role.EMPLOYEE, "TmpPass@9876", true
+        );
         when(employeeService.createEmployee(any())).thenReturn(created);
 
         String payload = """
@@ -63,8 +70,38 @@ class HrEmployeeControllerTest {
                         .content(payload))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", containsString("/api/hr/employees/10")))
-                .andExpect(jsonPath("$.employeeId").value(10))
-                .andExpect(jsonPath("$.status").value("ONBOARDING"));
+                .andExpect(jsonPath("$.employee.employeeId").value(10))
+                .andExpect(jsonPath("$.employee.status").value("ONBOARDING"))
+                .andExpect(jsonPath("$.temporaryPassword").value("TmpPass@9876"))
+                .andExpect(jsonPath("$.mustChangePassword").value(true));
+    }
+
+    @Test
+    @WithMockUser(username = "hr@company.com", roles = "HR")
+    void restTransitionStatusReturns200Or409() throws Exception {
+        EmployeeResponse active = sampleResponse(10L, EmployeeStatus.ACTIVE, null);
+        when(employeeService.transitionStatus(10L, EmployeeStatus.ACTIVE)).thenReturn(active);
+        when(employeeService.transitionStatus(eq(10L), eq(EmployeeStatus.EXITED)))
+                .thenThrow(new InvalidStateException("Cannot transition employee status from ONBOARDING to EXITED"));
+
+        mockMvc.perform(patch("/api/hr/employees/10/status")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status": "ACTIVE"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        mockMvc.perform(patch("/api/hr/employees/10/status")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status": "EXITED"}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value(containsString("ONBOARDING to EXITED")));
     }
 
     @Test
@@ -117,6 +154,7 @@ class HrEmployeeControllerTest {
         EmployeeResponse emp = sampleResponse(10L, EmployeeStatus.ONBOARDING, null);
         when(employeeService.searchEmployees(null)).thenReturn(List.of(emp));
         when(employeeService.getEmployeeById(10L)).thenReturn(emp);
+        when(employeeService.getEmployeeAccountSummary(10L)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/ui/hr/employees"))
                 .andExpect(status().isOk())
@@ -127,7 +165,8 @@ class HrEmployeeControllerTest {
         mockMvc.perform(get("/ui/hr/employees/10"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("employees/view"))
-                .andExpect(content().string(containsString("aarav@company.com")));
+                .andExpect(content().string(containsString("aarav@company.com")))
+                .andExpect(content().string(containsString("Move to Active")));
     }
 
     @Test
