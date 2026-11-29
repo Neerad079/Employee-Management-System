@@ -471,3 +471,70 @@ input:focus, select:focus, textarea:focus {
     color: #64748b;
     margin-top: 2px;
 }
+
+.badge-rejected {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+.split-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 20px;
+}
+
+.checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    margin-top: 20px;
+}
+
+/* Balance summary cards */
+.balance-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-top: 3px solid #2563eb;
+    border-radius: 10px;
+    padding: 16px 18px;
+}
+
+.balance-type {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.balance-remaining {
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 4px 0;
+}
+
+.balance-meta {
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+/* Modal */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+}
+
+.modal-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 20px 35px rgba(15, 23, 42, 0.2);
+}

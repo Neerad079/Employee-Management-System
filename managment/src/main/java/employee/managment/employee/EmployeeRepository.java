@@ -30,6 +30,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     List<Employee> findByStatusNotOrderByFirstNameAsc(EmployeeStatus status);
 
+    List<Employee> findByStatusOrderByEmployeeIdAsc(EmployeeStatus status);
+
     boolean existsByEmployeeCode(Integer employeeCode);
 
     boolean existsByEmailIgnoreCase(String email);
