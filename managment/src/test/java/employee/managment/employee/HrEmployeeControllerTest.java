@@ -1,5 +1,6 @@
 package employee.managment.employee;
 
+import employee.managment.auth.SecurityConfig;
 import employee.managment.common.exception.GlobalExceptionHandler;
 import employee.managment.common.exception.InvalidStateException;
 import employee.managment.common.exception.ResourceNotFoundException;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -21,11 +23,12 @@ import java.util.List;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = {HrEmployeeRestController.class, HrEmployeePageController.class})
-@Import({GlobalExceptionHandler.class, UiExceptionHandler.class})
+@Import({GlobalExceptionHandler.class, UiExceptionHandler.class, SecurityConfig.class})
 class HrEmployeeControllerTest {
 
     @Autowired
@@ -35,6 +38,7 @@ class HrEmployeeControllerTest {
     private EmployeeService employeeService;
 
     @Test
+    @WithMockUser(username = "hr@company.com", roles = "HR")
     void restCreateEmployeeReturns201WithLocationHeader() throws Exception {
         EmployeeResponse created = sampleResponse(10L, EmployeeStatus.ONBOARDING, null);
         when(employeeService.createEmployee(any())).thenReturn(created);
@@ -54,6 +58,7 @@ class HrEmployeeControllerTest {
                 """;
 
         mockMvc.perform(post("/api/hr/employees")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isCreated())
@@ -63,6 +68,7 @@ class HrEmployeeControllerTest {
     }
 
     @Test
+    @WithMockUser(username = "hr@company.com", roles = "HR")
     void restValidationErrorReturnsStructuredApiErrorResponse() throws Exception {
         String invalidPayload = """
                 {
@@ -78,6 +84,7 @@ class HrEmployeeControllerTest {
                 """;
 
         mockMvc.perform(post("/api/hr/employees")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidPayload))
                 .andExpect(status().isBadRequest())
@@ -86,6 +93,7 @@ class HrEmployeeControllerTest {
     }
 
     @Test
+    @WithMockUser(username = "hr@company.com", roles = "HR")
     void restNotFoundAndInvalidStateReturnApiErrorResponse() throws Exception {
         when(employeeService.getEmployeeById(999L))
                 .thenThrow(new ResourceNotFoundException("Employee with id 999 not found"));
@@ -97,13 +105,14 @@ class HrEmployeeControllerTest {
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Employee with id 999 not found"));
 
-        mockMvc.perform(delete("/api/hr/employees/10"))
+        mockMvc.perform(delete("/api/hr/employees/10").with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message").value("Employee with id 10 is already exited"));
     }
 
     @Test
+    @WithMockUser(username = "hr@company.com", roles = "HR")
     void uiListAndViewRenderThymeleafTemplates() throws Exception {
         EmployeeResponse emp = sampleResponse(10L, EmployeeStatus.ONBOARDING, null);
         when(employeeService.searchEmployees(null)).thenReturn(List.of(emp));
@@ -122,6 +131,7 @@ class HrEmployeeControllerTest {
     }
 
     @Test
+    @WithMockUser(username = "hr@company.com", roles = "HR")
     void uiNotFoundRendersHtmlErrorPageInsteadOfJson() throws Exception {
         when(employeeService.getEmployeeById(999L))
                 .thenThrow(new ResourceNotFoundException("Employee with id 999 not found"));
