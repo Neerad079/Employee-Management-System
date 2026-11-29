@@ -6,6 +6,7 @@ import employee.managment.common.exception.ResourceNotFoundException;
 import employee.managment.employee.dto.CreateEmployeeRequest;
 import employee.managment.employee.dto.EmployeeResponse;
 import employee.managment.employee.dto.UpdateEmployeeRequest;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +16,7 @@ import java.util.Locale;
 
 @Service
 @Transactional(readOnly = true)
+@PreAuthorize("hasRole('HR')")
 public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;

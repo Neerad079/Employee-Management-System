@@ -1,6 +1,7 @@
 package employee.managment.common.exception;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -25,6 +26,15 @@ public class UiExceptionHandler {
         model.addAttribute("statusCode", 409);
         model.addAttribute("errorTitle", "Action Not Allowed");
         model.addAttribute("errorMessage", ex.getMessage());
+        return "error/error";
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public String handleAccessDenied(AccessDeniedException ex, Model model) {
+        model.addAttribute("statusCode", 403);
+        model.addAttribute("errorTitle", "Access Denied");
+        model.addAttribute("errorMessage", "You do not have permission to perform this action.");
         return "error/error";
     }
 }

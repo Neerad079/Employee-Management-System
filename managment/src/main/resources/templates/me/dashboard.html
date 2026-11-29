@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Portal - HR Portal</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container" style="max-width: 900px;">
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <div class="header">
+        <div class="title-group">
+            <h1>Welcome to Your Employee Portal</h1>
+            <p th:text="'Signed in as ' + ${userEmail}">Signed in</p>
+        </div>
+        <a class="btn btn-secondary btn-sm" th:href="@{/change-password}">Change Password</a>
+    </div>
+
+    <div class="info-grid">
+        <div class="info-card">
+            <h3>My Profile</h3>
+            <p>View your employment details and update your phone number. (Coming in Phase 2)</p>
+        </div>
+        <div class="info-card">
+            <h3>Leave Management</h3>
+            <p>Check your yearly leave balances and submit leave requests. (Coming in Phase 3)</p>
+        </div>
+        <div class="info-card">
+            <h3>Onboarding Checklist</h3>
+            <p>Track and complete your assigned onboarding tasks. (Coming in Phase 4)</p>
+        </div>
+        <div class="info-card">
+            <h3>Separation &amp; Exit</h3>
+            <p>Submit or track a resignation request and clearance tasks. (Coming in Phase 5)</p>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
