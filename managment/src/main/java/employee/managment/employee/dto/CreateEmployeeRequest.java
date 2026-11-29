@@ -1,5 +1,6 @@
 package employee.managment.employee.dto;
 
+import employee.managment.auth.Role;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -46,6 +47,22 @@ public record CreateEmployeeRequest(
         @PastOrPresent(message = "Joining date cannot be in the future")
         LocalDate joiningDate,
 
-        Long managerId
+        Long managerId,
+
+        Role role
 ) {
+    public CreateEmployeeRequest(
+            Integer employeeCode,
+            String firstName,
+            String lastName,
+            String email,
+            String phoneNo,
+            String department,
+            String designation,
+            BigDecimal salary,
+            LocalDate joiningDate,
+            Long managerId) {
+        this(employeeCode, firstName, lastName, email, phoneNo,
+                department, designation, salary, joiningDate, managerId, Role.EMPLOYEE);
+    }
 }

@@ -18,17 +18,28 @@
 
     <div class="header">
         <div class="title-group">
-            <h1>Welcome to Your Employee Portal</h1>
+            <h1 th:text="${profile != null ? 'Welcome, ' + profile.fullName() : 'Welcome to Your Employee Portal'}">
+                Welcome to Your Employee Portal
+            </h1>
             <p th:text="'Signed in as ' + ${userEmail}">Signed in</p>
         </div>
-        <a class="btn btn-secondary btn-sm" th:href="@{/change-password}">Change Password</a>
+        <div class="actions-cell">
+            <span th:if="${profile != null}"
+                  th:text="${profile.status.displayName}"
+                  th:class="${profile.status.name() == 'ACTIVE' ? 'badge badge-active'
+                             : (profile.status.name() == 'ONBOARDING' ? 'badge badge-onboarding'
+                             : (profile.status.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
+                             : 'badge badge-exited'))}">
+            </span>
+            <a class="btn btn-secondary btn-sm" th:href="@{/change-password}">Change Password</a>
+        </div>
     </div>
 
     <div class="info-grid">
-        <div class="info-card">
+        <a class="info-card card-link" th:href="@{/ui/me/profile}">
             <h3>My Profile</h3>
-            <p>View your employment details and update your phone number. (Coming in Phase 2)</p>
-        </div>
+            <p>View your employment details, reporting manager, status, and update your phone number.</p>
+        </a>
         <div class="info-card">
             <h3>Leave Management</h3>
             <p>Check your yearly leave balances and submit leave requests. (Coming in Phase 3)</p>

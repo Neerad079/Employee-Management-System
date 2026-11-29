@@ -152,6 +152,17 @@
                    th:if="${#fields.hasErrors('managerId')}"
                    th:errors="*{managerId}"></p>
             </div>
+
+            <div class="form-group" th:if="${!isEdit}">
+                <label for="role">Portal Login Role</label>
+                <select id="role" th:field="*{role}">
+                    <option th:each="r : ${roles}"
+                            th:value="${r}"
+                            th:text="${r.name() == 'HR' ? 'HR Administrator' : 'Employee'}">
+                    </option>
+                </select>
+                <p class="helper-msg">A one-time temporary password will be generated automatically.</p>
+            </div>
         </div>
 
         <div class="form-actions">

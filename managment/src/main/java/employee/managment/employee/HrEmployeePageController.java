@@ -1,8 +1,10 @@
 package employee.managment.employee;
 
+import employee.managment.auth.Role;
 import employee.managment.common.exception.DuplicateFieldException;
 import employee.managment.common.exception.InvalidStateException;
 import employee.managment.common.exception.ResourceNotFoundException;
+import employee.managment.employee.dto.CreatedEmployeeResponse;
 import employee.managment.employee.dto.EmployeeForm;
 import employee.managment.employee.dto.EmployeeResponse;
 import jakarta.validation.Valid;
@@ -34,8 +36,7 @@ public class HrEmployeePageController {
     @GetMapping("/new")
     public String showAddForm(Model model) {
         model.addAttribute("employee", new EmployeeForm());
-        model.addAttribute("isEdit", false);
-        model.addAttribute("managers", employeeService.getAvailableManagers(null));
+        populateFormModel(model, false, null);
         return "employees/form";
     }
 
@@ -50,29 +51,34 @@ public class HrEmployeePageController {
             return "employees/form";
         }
 
+        CreatedEmployeeResponse created;
         try {
-            employeeService.createEmployee(form.toCreateRequest());
+            created = employeeService.createEmployee(form.toCreateRequest());
         } catch (DuplicateFieldException ex) {
             result.rejectValue(ex.getField(), "duplicate", ex.getMessage());
+            populateFormModel(model, false, null);
+            return "employees/form";
         } catch (ResourceNotFoundException | InvalidStateException | IllegalArgumentException ex) {
             result.rejectValue("managerId", "invalid", ex.getMessage());
-        }
-
-        if (result.hasErrors()) {
             populateFormModel(model, false, null);
             return "employees/form";
         }
 
         redirectAttributes.addFlashAttribute(
                 "successMessage",
-                "Employee created successfully with status Onboarding."
+                "Employee created in Onboarding status and login account provisioned."
         );
-        return "redirect:/ui/hr/employees";
+        redirectAttributes.addFlashAttribute("createdAccountEmail", created.accountEmail());
+        redirectAttributes.addFlashAttribute("temporaryPassword", created.temporaryPassword());
+        return "redirect:/ui/hr/employees/" + created.employee().employeeId();
     }
 
     @GetMapping("/{id}")
     public String viewEmployee(@PathVariable Long id, Model model) {
-        model.addAttribute("employee", employeeService.getEmployeeById(id));
+        EmployeeResponse employee = employeeService.getEmployeeById(id);
+        model.addAttribute("employee", employee);
+        model.addAttribute("accountSummary", employeeService.getEmployeeAccountSummary(id).orElse(null));
+        model.addAttribute("allowedNextStatuses", employee.status().allowedNextStatuses());
         return "employees/view";
     }
 
@@ -126,7 +132,24 @@ public class HrEmployeePageController {
         }
 
         redirectAttributes.addFlashAttribute("successMessage", "Employee updated successfully.");
-        return "redirect:/ui/hr/employees";
+        return "redirect:/ui/hr/employees/" + id;
+    }
+
+    @PostMapping("/{id}/status")
+    public String transitionStatus(
+            @PathVariable Long id,
+            @RequestParam("status") EmployeeStatus targetStatus,
+            RedirectAttributes redirectAttributes) {
+        try {
+            EmployeeResponse updated = employeeService.transitionStatus(id, targetStatus);
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Employee status updated to " + updated.status().getDisplayName() + "."
+            );
+        } catch (InvalidStateException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/ui/hr/employees/" + id;
     }
 
     @PostMapping("/{id}/deactivate")
@@ -137,7 +160,7 @@ public class HrEmployeePageController {
             employeeService.deactivateEmployee(id);
             redirectAttributes.addFlashAttribute(
                     "successMessage",
-                    "Employee marked as Exited. Historical record has been retained."
+                    "Employee marked as Exited, account disabled, and historical record retained."
             );
         } catch (InvalidStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
@@ -148,5 +171,6 @@ public class HrEmployeePageController {
     private void populateFormModel(Model model, boolean isEdit, Long excludeEmployeeId) {
         model.addAttribute("isEdit", isEdit);
         model.addAttribute("managers", employeeService.getAvailableManagers(excludeEmployeeId));
+        model.addAttribute("roles", Role.values());
     }
 }

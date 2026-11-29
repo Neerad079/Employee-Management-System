@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR Portal — Animated Architecture Walkthrough (Phases 0–2)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-soft: #dbeafe;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --purple: #7c3aed;
+      --purple-soft: #ede9fe;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1220;
+      --surface: #111a2e;
+      --surface-2: #18233c;
+      --border: #253454;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.18);
+      --success: #4ade80;
+      --success-soft: rgba(34, 197, 94, 0.18);
+      --warn: #fbbf24;
+      --warn-soft: rgba(245, 158, 11, 0.18);
+      --danger: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.18);
+      --purple: #c084fc;
+      --purple-soft: rgba(168, 85, 247, 0.18);
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    .app { max-width: 1200px; margin: 0 auto; }
+
+    /* Top Header */
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px 24px; box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+    .topbar h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+    .topbar p { font-size: 0.88rem; color: var(--muted); margin-top: 3px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .roadmap {
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    }
+    .phase-pill {
+      font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    }
+    .phase-pill.done {
+      background: var(--success-soft); color: var(--success); border-color: transparent;
+    }
+    .phase-pill.current {
+      background: var(--primary-soft); color: var(--primary); border-color: var(--primary);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 18px;
+    }
+    .tab-btn {
+      white-space: nowrap; cursor: pointer; font-size: 0.88rem; font-weight: 600;
+      padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); transition: all 0.2s;
+    }
+    .tab-btn:hover { border-color: var(--primary); color: var(--text); }
+    .tab-btn.active {
+      background: var(--primary); color: #ffffff; border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+
+    .panel { display: none; animation: fadeIn 0.25s ease; }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 22px; box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+      gap: 12px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .card-header h2 { font-size: 1.12rem; font-weight: 700; }
+    .card-header p { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+
+    /* Buttons */
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 7px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { opacity: 0.92; color: #fff; }
+    .btn-danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+    .btn-success { background: var(--success-soft); border-color: transparent; color: var(--success); }
+    .btn-warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+    .btn.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .controls-row {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px;
+    }
+    .spacer { flex: 1; }
+
+    /* SVG Stage */
+    .stage-wrap {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; overflow-x: auto; position: relative;
+    }
+    svg.diagram { width: 100%; min-width: 780px; height: auto; display: block; }
+
+    .node-rect {
+      fill: var(--surface); stroke: var(--border); stroke-width: 2; rx: 12;
+      transition: all 0.28s ease; cursor: pointer;
+    }
+    .node-group:hover .node-rect { stroke: var(--primary); }
+    .node-group.active .node-rect {
+      stroke: var(--primary); stroke-width: 3; fill: var(--primary-soft);
+      filter: drop-shadow(0 0 10px rgba(37, 99, 235, 0.3));
+    }
+    .node-group.success .node-rect {
+      stroke: var(--success); stroke-width: 3; fill: var(--success-soft);
+      filter: drop-shadow(0 0 10px rgba(22, 163, 74, 0.28));
+    }
+    .node-group.danger .node-rect {
+      stroke: var(--danger); stroke-width: 3; fill: var(--danger-soft);
+      filter: drop-shadow(0 0 10px rgba(220, 38, 38, 0.3));
+    }
+    .node-group.warn .node-rect {
+      stroke: var(--warn); stroke-width: 3; fill: var(--warn-soft);
+      filter: drop-shadow(0 0 10px rgba(217, 119, 6, 0.28));
+    }
+    .node-title { fill: var(--text); font-size: 13px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+    .node-sub { fill: var(--muted); font-size: 11px; text-anchor: middle; pointer-events: none; }
+    .edge-line { stroke: var(--border); stroke-width: 2.5; fill: none; transition: stroke 0.25s; }
+    .edge-line.active { stroke: var(--primary); stroke-width: 3; stroke-dasharray: 8 5; animation: dashFlow 0.7s linear infinite; }
+    .edge-line.success { stroke: var(--success); stroke-width: 3; stroke-dasharray: 8 5; animation: dashFlow 0.7s linear infinite; }
+    .edge-line.danger { stroke: var(--danger); stroke-width: 3; stroke-dasharray: 6 4; animation: dashFlow 0.5s linear infinite; }
+    .edge-line.warn { stroke: var(--warn); stroke-width: 3; stroke-dasharray: 8 5; animation: dashFlow 0.7s linear infinite; }
+    .edge-label { fill: var(--muted); font-size: 11px; font-weight: 600; text-anchor: middle; }
+
+    @keyframes dashFlow { to { stroke-dashoffset: -26; } }
+
+    .packet {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s;
+    }
+
+    /* Narrator / Step Explainer */
+    .narrator {
+      margin-top: 14px; padding: 14px 18px; border-radius: 10px;
+      border-left: 4px solid var(--primary); background: var(--surface-2);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .narrator.success { border-left-color: var(--success); background: var(--success-soft); }
+    .narrator.danger { border-left-color: var(--danger); background: var(--danger-soft); }
+    .narrator.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+    .narrator-step {
+      font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--primary); margin-bottom: 3px;
+    }
+    .narrator.success .narrator-step { color: var(--success); }
+    .narrator.danger .narrator-step { color: var(--danger); }
+    .narrator.warn .narrator-step { color: var(--warn); }
+    .narrator-title { font-size: 0.96rem; font-weight: 700; }
+    .narrator-body { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
+    .code-tag {
+      display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem; padding: 2px 7px; border-radius: 5px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    }
+
+    /* Two-column grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+
+    .mini-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+    }
+    .mini-card h3 { font-size: 0.92rem; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .mini-card p, .mini-card li { font-size: 0.83rem; color: var(--muted); }
+    .mini-card ul { padding-left: 18px; margin-top: 6px; }
+
+    /* Step dots */
+    .step-dots { display: flex; gap: 6px; align-items: center; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--border);
+      cursor: pointer; transition: all 0.2s;
+    }
+    .dot.active { background: var(--primary); transform: scale(1.25); }
+    .dot.visited { background: var(--success); }
+
+    /* File explorer */
+    .file-item {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; transition: border-color 0.2s;
+    }
+    .file-item:hover { border-color: var(--primary); }
+    .file-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .file-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; font-weight: 700; color: var(--text); }
+    .file-desc { font-size: 0.8rem; color: var(--muted); }
+
+    .badge {
+      font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .b-p0 { background: var(--primary-soft); color: var(--primary); }
+    .b-p1 { background: var(--purple-soft); color: var(--purple); }
+    .b-p2 { background: var(--success-soft); color: var(--success); }
+
+    /* State Machine Log */
+    .sm-log {
+      max-height: 180px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .sm-entry.ok { color: var(--success); }
+    .sm-entry.err { color: var(--danger); }
+    .sm-entry.info { color: var(--muted); }
+
+    /* ER Tables */
+    .er-table {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    }
+    .er-head {
+      background: var(--primary); color: #fff; padding: 10px 14px; font-weight: 700; font-size: 0.88rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .er-head.v2 { background: var(--purple); }
+    .er-row {
+      display: flex; justify-content: space-between; gap: 8px; padding: 7px 14px;
+      border-bottom: 1px solid var(--border); font-size: 0.8rem;
+    }
+    .er-row:last-child { border-bottom: none; }
+    .er-col { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; }
+    .er-type { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.76rem; }
+    .pk { color: var(--warn); font-weight: 800; margin-right: 4px; }
+    .fk { color: var(--primary); font-weight: 800; margin-right: 4px; }
+    .uk { color: var(--purple); font-weight: 800; margin-right: 4px; }
+
+    @media (max-width: 640px) {
+      body { padding: 10px; }
+      .topbar, .card { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header class="topbar">
+    <div>
+      <h1>HR Portal — Animated Code Walkthrough</h1>
+      <p>Interactive visual guide to how your Spring Boot 4 codebase runs across Phases 0, 1, and 2</p>
+    </div>
+    <div class="topbar-right">
+      <div class="roadmap" title="Completed phases">
+        <span class="phase-pill done">P0 Cleanup</span>
+        <span class="phase-pill done">P1 Auth</span>
+        <span class="phase-pill current">P2 Lifecycle</span>
+        <span class="phase-pill">P3 Leave</span>
+        <span class="phase-pill">P4 Onboard</span>
+        <span class="phase-pill">P5 Offboard</span>
+        <span class="phase-pill">P6 Polish</span>
+      </div>
+      <button class="btn" id="themeToggle">🌙 Dark Mode</button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="p0">Phase 0 · Architecture &amp; Flyway</button>
+    <button class="tab-btn" data-tab="p1">Phase 1 · Security Filter Chain &amp; CSRF</button>
+    <button class="tab-btn" data-tab="p2">Phase 2 · Lifecycle &amp; State Machine</button>
+    <button class="tab-btn" data-tab="map">Database ER &amp; File Map</button>
+  </nav>
+
+  <!-- ==================== TAB 1: PHASE 0 ==================== -->
+  <section id="tab-p0" class="panel active">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 0: Layered Request Flow, DTO Boundary &amp; Scoped Exceptions</h2>
+          <p>Pick a scenario and watch how a request travels through your refactored package-by-feature architecture.</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <button class="btn btn-primary" id="p0-play">▶ Play</button>
+          <button class="btn" id="p0-prev">◀ Prev</button>
+          <button class="btn" id="p0-next">Next ▶</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn selected" data-p0-scenario="crud">1. Happy Path (DTO → Service → DB)</button>
+        <button class="btn" data-p0-scenario="softdelete">2. Soft-Delete vs Old Hard Delete</button>
+        <button class="btn" data-p0-scenario="errors">3. REST JSON vs UI HTML Error Split</button>
+        <span class="spacer"></span>
+        <div class="step-dots" id="p0-dots"></div>
+      </div>
+
+      <div class="stage-wrap">
+        <svg class="diagram" viewBox="0 0 980 280" id="svg-p0">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+            </marker>
+          </defs>
+
+          <!-- Main horizontal pipeline edges -->
+          <path id="p0-e1" class="edge-line" d="M 150 95 L 210 95" marker-end="url(#arr)" />
+          <path id="p0-e2" class="edge-line" d="M 355 95 L 415 95" marker-end="url(#arr)" />
+          <path id="p0-e3" class="edge-line" d="M 565 95 L 625 95" marker-end="url(#arr)" />
+          <path id="p0-e4" class="edge-line" d="M 775 95 L 825 95" marker-end="url(#arr)" />
+
+          <!-- Error branch edges -->
+          <path id="p0-e-rest" class="edge-line" d="M 282 135 L 282 195 L 355 195" marker-end="url(#arr)" />
+          <path id="p0-e-ui" class="edge-line" d="M 490 135 L 490 195 L 625 195" marker-end="url(#arr)" />
+
+          <!-- Top Row Nodes -->
+          <g class="node-group" id="p0-n-client" transform="translate(20,55)">
+            <rect class="node-rect" width="130" height="80" />
+            <text class="node-title" x="65" y="34">Browser / Postman</text>
+            <text class="node-sub" x="65" y="54">/ui/hr/** or /api/hr/**</text>
+          </g>
+
+          <g class="node-group" id="p0-n-ctrl" transform="translate(210,55)">
+            <rect class="node-rect" width="145" height="80" />
+            <text class="node-title" x="72" y="32">Controller + @Valid</text>
+            <text class="node-sub" x="72" y="50">Request DTOs only</text>
+            <text class="node-sub" x="72" y="65">(never entity!)</text>
+          </g>
+
+          <g class="node-group" id="p0-n-svc" transform="translate(415,55)">
+            <rect class="node-rect" width="150" height="80" />
+            <text class="node-title" x="75" y="32">EmployeeService</text>
+            <text class="node-sub" x="75" y="50">@Transactional</text>
+            <text class="node-sub" x="75" y="65">Rules + State Checks</text>
+          </g>
+
+          <g class="node-group" id="p0-n-repo" transform="translate(625,55)">
+            <rect class="node-rect" width="150" height="80" />
+            <text class="node-title" x="75" y="32">EmployeeRepository</text>
+            <text class="node-sub" x="75" y="50">@EntityGraph(manager)</text>
+            <text class="node-sub" x="75" y="65">No N+1 queries</text>
+          </g>
+
+          <g class="node-group" id="p0-n-db" transform="translate(825,55)">
+            <rect class="node-rect" width="135" height="80" />
+            <text class="node-title" x="67" y="32">MySQL / H2</text>
+            <text class="node-sub" x="67" y="50">Flyway V1 Schema</text>
+            <text class="node-sub" x="67" y="65">ddl-auto: validate</text>
+          </g>
+
+          <!-- Bottom Row Error Handler Nodes -->
+          <g class="node-group" id="p0-n-resterr" transform="translate(355,165)">
+            <rect class="node-rect" width="210" height="72" />
+            <text class="node-title" x="105" y="28">GlobalExceptionHandler</text>
+            <text class="node-sub" x="105" y="46">@RestControllerAdvice(RestController)</text>
+            <text class="node-sub" x="105" y="61">→ JSON ApiErrorResponse</text>
+          </g>
+
+          <g class="node-group" id="p0-n-uierr" transform="translate(625,165)">
+            <rect class="node-rect" width="210" height="72" />
+            <text class="node-title" x="105" y="28">UiExceptionHandler</text>
+            <text class="node-sub" x="105" y="46">@ControllerAdvice(Controller)</text>
+            <text class="node-sub" x="105" y="61">→ Styled error/error.html</text>
+          </g>
+
+          <!-- Moving packet -->
+          <g id="p0-packet" class="packet" transform="translate(85, 36)">
+            <circle r="11" fill="#2563eb" />
+            <circle r="16" fill="none" stroke="#2563eb" stroke-width="2" opacity="0.45" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="narrator" id="p0-narrator">
+        <div>
+          <div class="narrator-step" id="p0-step-label">STEP 1 / 5</div>
+          <div class="narrator-title" id="p0-title"></div>
+          <div class="narrator-body" id="p0-body"></div>
+        </div>
+        <div id="p0-files"></div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="mini-card">
+        <h3>🛡 Why DTOs instead of Entities?</h3>
+        <p>Previously, sending <code>"status": "ACTIVE"</code> in JSON could overwrite an employee's status directly. Now <code>CreateEmployeeRequest</code> &amp; <code>UpdateEmployeeRequest</code> don't even have a <code>status</code> field—only the service controls lifecycle states.</p>
+      </div>
+      <div class="mini-card">
+        <h3>🗄 Why Flyway + <code>validate</code>?</h3>
+        <p><code>ddl-auto: update</code> silently guesses schema tweaks and never safely renames columns. Now <code>V1</code> &amp; <code>V2</code> SQL files own every table change, and Hibernate checks at startup that your Java classes match the DB 100%.</p>
+      </div>
+      <div class="mini-card">
+        <h3>💰 Why <code>BigDecimal</code> &amp; No <code>@Data</code>?</h3>
+        <p>Money uses exact <code>DECIMAL(12,2)</code> via <code>BigDecimal</code>. Entities use <code>@Getter/@Setter</code> instead of Lombok <code>@Data</code> so circular relationships (<code>manager</code>, <code>UserAccount</code>) never cause infinite recursion.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: PHASE 1 ==================== -->
+  <section id="tab-p1" class="panel">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 1: Spring Security Filter Chain, Sessions, CSRF &amp; Forced Reset</h2>
+          <p>Every HTTP request passes through these filters in order. Pick an attack or login scenario to watch what happens.</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <button class="btn btn-primary" id="p1-play">▶ Play</button>
+          <button class="btn" id="p1-prev">◀ Prev</button>
+          <button class="btn" id="p1-next">Next ▶</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn selected" data-p1-scenario="anon-ui">1. Anonymous → /ui/hr</button>
+        <button class="btn" data-p1-scenario="emp-hr">2. EMPLOYEE → /api/hr (403)</button>
+        <button class="btn" data-p1-scenario="csrf-fail">3. POST without CSRF (403)</button>
+        <button class="btn" data-p1-scenario="must-change">4. mustChangePassword=true</button>
+        <button class="btn" data-p1-scenario="disabled">5. Disabled User Login</button>
+        <button class="btn" data-p1-scenario="session-kick">6. Offboard Session Kill</button>
+        <span class="spacer"></span>
+        <div class="step-dots" id="p1-dots"></div>
+      </div>
+
+      <div class="stage-wrap">
+        <svg class="diagram" viewBox="0 0 980 285" id="svg-p1">
+          <!-- Pipeline arrows -->
+          <path id="p1-e1" class="edge-line" d="M 135 90 L 175 90" marker-end="url(#arr)" />
+          <path id="p1-e2" class="edge-line" d="M 310 90 L 350 90" marker-end="url(#arr)" />
+          <path id="p1-e3" class="edge-line" d="M 495 90 L 535 90" marker-end="url(#arr)" />
+          <path id="p1-e4" class="edge-line" d="M 685 90 L 725 90" marker-end="url(#arr)" />
+          <path id="p1-e5" class="edge-line" d="M 865 90 L 900 90" marker-end="url(#arr)" />
+
+          <!-- Downward links to SessionRegistry / DB -->
+          <path id="p1-e-db" class="edge-line" d="M 242 135 L 242 185" marker-end="url(#arr)" />
+          <path id="p1-e-sess" class="edge-line" d="M 610 135 L 610 185" marker-end="url(#arr)" />
+
+          <!-- Filter chain nodes -->
+          <g class="node-group" id="p1-n-req" transform="translate(15,48)">
+            <rect class="node-rect" width="120" height="84" />
+            <text class="node-title" x="60" y="34">HTTP Request</text>
+            <text class="node-sub" x="60" y="53">JSESSIONID /</text>
+            <text class="node-sub" x="60" y="68">Basic Auth</text>
+          </g>
+
+          <g class="node-group" id="p1-n-auth" transform="translate(175,48)">
+            <rect class="node-rect" width="135" height="84" />
+            <text class="node-title" x="67" y="32">Auth Filters</text>
+            <text class="node-sub" x="67" y="50">Form / Basic /</text>
+            <text class="node-sub" x="67" y="65">Session Restore</text>
+          </g>
+
+          <g class="node-group" id="p1-n-csrf" transform="translate(350,48)">
+            <rect class="node-rect" width="145" height="84" />
+            <text class="node-title" x="72" y="32">CsrfFilter</text>
+            <text class="node-sub" x="72" y="50">Checks _csrf /</text>
+            <text class="node-sub" x="72" y="65">X-CSRF-TOKEN</text>
+          </g>
+
+          <g class="node-group" id="p1-n-mcp" transform="translate(535,48)">
+            <rect class="node-rect" width="150" height="84" />
+            <text class="node-title" x="75" y="30">MustChange</text>
+            <text class="node-title" x="75" y="46">PasswordFilter</text>
+            <text class="node-sub" x="75" y="66">Blocks until reset</text>
+          </g>
+
+          <g class="node-group" id="p1-n-authz" transform="translate(725,48)">
+            <rect class="node-rect" width="140" height="84" />
+            <text class="node-title" x="70" y="30">Authorization</text>
+            <text class="node-sub" x="70" y="48">URL Rules +</text>
+            <text class="node-sub" x="70" y="64">@PreAuthorize</text>
+          </g>
+
+          <g class="node-group" id="p1-n-ctrl" transform="translate(900,48)">
+            <rect class="node-rect" width="70" height="84" />
+            <text class="node-title" x="35" y="38">App</text>
+            <text class="node-sub" x="35" y="56">200 OK</text>
+          </g>
+
+          <!-- Supporting Security Components -->
+          <g class="node-group" id="p1-n-uds" transform="translate(115,185)">
+            <rect class="node-rect" width="255" height="74" />
+            <text class="node-title" x="127" y="28">CustomUserDetailsService + BCrypt</text>
+            <text class="node-sub" x="127" y="47">Loads users table (enabled, role, mustChange)</text>
+            <text class="node-sub" x="127" y="62">Seeded HR admin: AdminUserSeeder</text>
+          </g>
+
+          <g class="node-group" id="p1-n-reg" transform="translate(475,185)">
+            <rect class="node-rect" width="275" height="74" />
+            <text class="node-title" x="137" y="28">SessionRegistry + EventPublisher</text>
+            <text class="node-sub" x="137" y="47">maximumSessions(1) · equals() by email</text>
+            <text class="node-sub" x="137" y="62">SessionManagementService.expireUserSessions()</text>
+          </g>
+
+          <g id="p1-packet" class="packet" transform="translate(75, 28)">
+            <circle r="11" fill="#2563eb" />
+            <circle r="16" fill="none" stroke="#2563eb" stroke-width="2" opacity="0.45" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="narrator" id="p1-narrator">
+        <div>
+          <div class="narrator-step" id="p1-step-label">STEP 1</div>
+          <div class="narrator-title" id="p1-title"></div>
+          <div class="narrator-body" id="p1-body"></div>
+        </div>
+        <div id="p1-files"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="mini-card">
+        <h3>🔑 Why Server Sessions instead of JWT?</h3>
+        <ul>
+          <li>A JWT stays valid until it expires—even if HR just fired the employee 2 seconds ago.</li>
+          <li>With server-side sessions + <code>SessionRegistry</code>, HR calls <code>expireNow()</code> and the user is kicked out on their <strong>very next click</strong>.</li>
+          <li>Thymeleaf forms work natively with session cookies and automatic hidden <code>_csrf</code> tokens.</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h3>🧱 Two Safety Nets (Defense in Depth)</h3>
+        <ul>
+          <li><strong>Layer 1 (URL rules):</strong> <code>/ui/hr/**</code> &amp; <code>/api/hr/**</code> require <code>ROLE_HR</code>; <code>/ui/me/**</code> &amp; <code>/api/me/**</code> require <code>ROLE_EMPLOYEE</code>.</li>
+          <li><strong>Layer 2 (Method security):</strong> <code>@PreAuthorize("hasRole('HR')")</code> on <code>EmployeeService</code> stops accidental cross-role calls even if a future controller forgets a URL rule!</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: PHASE 2 ==================== -->
+  <section id="tab-p2" class="panel">
+    <!-- Part A: Interactive State Machine -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 2A: Interactive Employee Status State Machine</h2>
+          <p>Click any target status button below to test <code>EmployeeStatus.canTransitionTo(target)</code> live — see what succeeds and what throws <code>409 InvalidStateException</code>!</p>
+        </div>
+        <button class="btn" id="sm-reset">↺ Reset to ONBOARDING</button>
+      </div>
+
+      <div class="controls-row">
+        <span style="font-size:0.84rem; font-weight:700;">Try transitioning to:</span>
+        <button class="btn" data-sm-target="ONBOARDING">ONBOARDING</button>
+        <button class="btn btn-success" data-sm-target="ACTIVE">ACTIVE</button>
+        <button class="btn btn-warn" data-sm-target="NOTICE_PERIOD">NOTICE_PERIOD</button>
+        <button class="btn btn-danger" data-sm-target="EXITED">EXITED</button>
+        <span class="spacer"></span>
+        <span style="font-size:0.82rem; color:var(--muted);">Current: <strong id="sm-current-badge" class="code-tag">ONBOARDING</strong></span>
+      </div>
+
+      <div class="stage-wrap">
+        <svg class="diagram" viewBox="0 0 920 215" id="svg-sm">
+          <!-- Legal Edges -->
+          <path id="sm-e-on-ac" class="edge-line" d="M 190 95 L 270 95" marker-end="url(#arr)" />
+          <text class="edge-label" x="230" y="84">Onboarded</text>
+
+          <path id="sm-e-ac-np" class="edge-line" d="M 435 80 Q 485 50 535 80" marker-end="url(#arr)" />
+          <text class="edge-label" x="485" y="52">Resignation accepted</text>
+
+          <path id="sm-e-np-ac" class="edge-line" d="M 535 112 Q 485 148 435 112" marker-end="url(#arr)" />
+          <text class="edge-label" x="485" y="152">Resignation withdrawn</text>
+
+          <path id="sm-e-np-ex" class="edge-line" d="M 700 95 L 755 95" marker-end="url(#arr)" />
+          <text class="edge-label" x="727" y="84">Exit done</text>
+
+          <!-- State Nodes -->
+          <g class="node-group active" id="sm-n-ONBOARDING" transform="translate(25,58)">
+            <rect class="node-rect" width="165" height="74" />
+            <text class="node-title" x="82" y="32">ONBOARDING</text>
+            <text class="node-sub" x="82" y="52">Initial state on create</text>
+          </g>
+
+          <g class="node-group" id="sm-n-ACTIVE" transform="translate(270,58)">
+            <rect class="node-rect" width="165" height="74" />
+            <text class="node-title" x="82" y="32">ACTIVE</text>
+            <text class="node-sub" x="82" y="52">Normal employment</text>
+          </g>
+
+          <g class="node-group" id="sm-n-NOTICE_PERIOD" transform="translate(535,58)">
+            <rect class="node-rect" width="165" height="74" />
+            <text class="node-title" x="82" y="32">NOTICE_PERIOD</text>
+            <text class="node-sub" x="82" y="52">Serving exit notice</text>
+          </g>
+
+          <g class="node-group" id="sm-n-EXITED" transform="translate(755,58)">
+            <rect class="node-rect" width="145" height="74" />
+            <text class="node-title" x="72" y="28">EXITED (Final)</text>
+            <text class="node-sub" x="72" y="46">Read-only · Disabled</text>
+            <text class="node-sub" x="72" y="61">Sessions expired!</text>
+          </g>
+        </svg>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <div class="sm-log" id="sm-log">
+          <div class="sm-entry info">Ready — Employee starts in ONBOARDING. Try clicking ACTIVE, or try jumping straight to EXITED to see the state machine block it!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Part B: Animated Provisioning & Self-Service Flow -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 2B: One-Time Password Provisioning &amp; Employee Self-Service</h2>
+          <p>Watch the complete handoff from HR creating an employee → first login password reset → Employee editing only their phone.</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <button class="btn btn-primary" id="p2-play">▶ Play Flow</button>
+          <button class="btn" id="p2-prev">◀ Prev</button>
+          <button class="btn" id="p2-next">Next ▶</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="step-dots" id="p2-dots"></div>
+        <span class="spacer"></span>
+        <span style="font-size:0.8rem; color:var(--muted);">6 animated steps covering the full Phase 2 integration test</span>
+      </div>
+
+      <div class="stage-wrap">
+        <svg class="diagram" viewBox="0 0 980 265" id="svg-p2">
+          <path id="p2-e1" class="edge-line" d="M 155 78 L 210 78" marker-end="url(#arr)" />
+          <path id="p2-e2" class="edge-line" d="M 375 78 L 430 78" marker-end="url(#arr)" />
+          <path id="p2-e3" class="edge-line" d="M 595 78 L 650 78" marker-end="url(#arr)" />
+          <path id="p2-e4" class="edge-line" d="M 730 118 L 730 172" marker-end="url(#arr)" />
+          <path id="p2-e5" class="edge-line" d="M 650 212 L 430 212" marker-end="url(#arr)" />
+          <path id="p2-e6" class="edge-line" d="M 210 212 L 155 212" marker-end="url(#arr)" />
+
+          <!-- Top Row: HR Provisioning -->
+          <g class="node-group" id="p2-n-hr" transform="translate(15,38)">
+            <rect class="node-rect" width="140" height="80" />
+            <text class="node-title" x="70" y="32">HR Submits Form</text>
+            <text class="node-sub" x="70" y="50">POST /ui/hr/employees</text>
+            <text class="node-sub" x="70" y="65">or /api/hr/employees</text>
+          </g>
+
+          <g class="node-group" id="p2-n-emp" transform="translate(210,38)">
+            <rect class="node-rect" width="165" height="80" />
+            <text class="node-title" x="82" y="32">EmployeeService</text>
+            <text class="node-sub" x="82" y="50">Saves Employee</text>
+            <text class="node-sub" x="82" y="65">status = ONBOARDING</text>
+          </g>
+
+          <g class="node-group" id="p2-n-prov" transform="translate(430,38)">
+            <rect class="node-rect" width="165" height="80" />
+            <text class="node-title" x="82" y="28">UserProvisioning</text>
+            <text class="node-sub" x="82" y="46">SecureRandom 12-char</text>
+            <text class="node-sub" x="82" y="62">BCrypt + mustChange</text>
+          </g>
+
+          <g class="node-group" id="p2-n-once" transform="translate(650,38)">
+            <rect class="node-rect" width="175" height="80" />
+            <text class="node-title" x="87" y="30">Shown ONCE to HR</text>
+            <text class="node-sub" x="87" y="49">Flash banner / 201 JSON</text>
+            <text class="node-sub" x="87" y="64">(Plaintext never stored)</text>
+          </g>
+
+          <!-- Bottom Row: Employee Self-Service -->
+          <g class="node-group" id="p2-n-reset" transform="translate(650,172)">
+            <rect class="node-rect" width="175" height="80" />
+            <text class="node-title" x="87" y="30">First Login → Reset</text>
+            <text class="node-sub" x="87" y="49">MustChangeFilter →</text>
+            <text class="node-sub" x="87" y="64">/change-password</text>
+          </g>
+
+          <g class="node-group" id="p2-n-me" transform="translate(210,172)">
+            <rect class="node-rect" width="220" height="80" />
+            <text class="node-title" x="110" y="30">EmployeeProfileService</text>
+            <text class="node-sub" x="110" y="48">ID from CurrentUserService</text>
+            <text class="node-sub" x="110" y="64">(never from request URL!)</text>
+          </g>
+
+          <g class="node-group" id="p2-n-phone" transform="translate(15,172)">
+            <rect class="node-rect" width="140" height="80" />
+            <text class="node-title" x="70" y="30">My Profile UI</text>
+            <text class="node-sub" x="70" y="48">Read-only profile</text>
+            <text class="node-sub" x="70" y="64">+ Edit Phone only</text>
+          </g>
+
+          <g id="p2-packet" class="packet" transform="translate(85, 22)">
+            <circle r="11" fill="#16a34a" />
+            <circle r="16" fill="none" stroke="#16a34a" stroke-width="2" opacity="0.45" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="narrator" id="p2-narrator">
+        <div>
+          <div class="narrator-step" id="p2-step-label">STEP 1 / 6</div>
+          <div class="narrator-title" id="p2-title"></div>
+          <div class="narrator-body" id="p2-body"></div>
+        </div>
+        <div id="p2-files"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: ER & FILE MAP ==================== -->
+  <section id="tab-map" class="panel">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Database Schema (Flyway V1 + V2)</h2>
+          <p>Unidirectional 1:1 link from <code>users.employee_id → employee.employee_id</code> (nullable so pure HR admins don't need an employee row).</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="er-table">
+          <div class="er-head">
+            <span>employee</span>
+            <span style="font-size:0.75rem; opacity:0.9;">V1__create_employee_table.sql</span>
+          </div>
+          <div class="er-row"><span class="er-col"><span class="pk">PK</span>employee_id</span><span class="er-type">BIGINT AUTO_INCREMENT</span></div>
+          <div class="er-row"><span class="er-col"><span class="uk">UK</span>employee_code</span><span class="er-type">INT NOT NULL</span></div>
+          <div class="er-row"><span class="er-col">first_name / last_name</span><span class="er-type">VARCHAR(100)</span></div>
+          <div class="er-row"><span class="er-col"><span class="uk">UK</span>email</span><span class="er-type">VARCHAR(255) NOT NULL</span></div>
+          <div class="er-row"><span class="er-col">phone_no</span><span class="er-type">VARCHAR(20) NOT NULL</span></div>
+          <div class="er-row"><span class="er-col">department / designation</span><span class="er-type">VARCHAR(100) NOT NULL</span></div>
+          <div class="er-row"><span class="er-col">salary</span><span class="er-type">DECIMAL(12,2) NOT NULL</span></div>
+          <div class="er-row"><span class="er-col">joining_date / exit_date</span><span class="er-type">DATE / DATE NULL</span></div>
+          <div class="er-row"><span class="er-col">status</span><span class="er-type">VARCHAR(30) (EmployeeStatus)</span></div>
+          <div class="er-row"><span class="er-col"><span class="fk">FK</span>manager_id</span><span class="er-type">BIGINT → employee(employee_id)</span></div>
+          <div class="er-row"><span class="er-col">created_at / updated_at</span><span class="er-type">TIMESTAMP NOT NULL</span></div>
+        </div>
+
+        <div class="er-table">
+          <div class="er-head v2">
+            <span>users</span>
+            <span style="font-size:0.75rem; opacity:0.9;">V2__create_users_table.sql</span>
+          </div>
+          <div class="er-row"><span class="er-col"><span class="pk">PK</span>id</span><span class="er-type">BIGINT AUTO_INCREMENT</span></div>
+          <div class="er-row"><span class="er-col"><span class="uk">UK</span>email</span><span class="er-type">VARCHAR(255) NOT NULL</span></div>
+          <div class="er-row"><span class="er-col">password_hash</span><span class="er-type">VARCHAR(255) (BCrypt)</span></div>
+          <div class="er-row"><span class="er-col">role</span><span class="er-type">VARCHAR(30) (HR | EMPLOYEE)</span></div>
+          <div class="er-row"><span class="er-col">enabled</span><span class="er-type">BOOLEAN DEFAULT TRUE</span></div>
+          <div class="er-row"><span class="er-col">must_change_password</span><span class="er-type">BOOLEAN DEFAULT FALSE</span></div>
+          <div class="er-row"><span class="er-col"><span class="fk">FK</span><span class="uk">UK</span>employee_id</span><span class="er-type">BIGINT NULL → employee(employee_id)</span></div>
+          <div class="er-row"><span class="er-col">created_at</span><span class="er-type">TIMESTAMP NOT NULL</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Plain-English File Map (Filter by Phase)</h2>
+          <p>No need to open every file — filter by phase to see what each key class does in one sentence.</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <button class="btn selected" data-file-filter="all">All</button>
+          <button class="btn" data-file-filter="p0">Phase 0</button>
+          <button class="btn" data-file-filter="p1">Phase 1</button>
+          <button class="btn" data-file-filter="p2">Phase 2</button>
+        </div>
+      </div>
+
+      <div class="grid-2" id="file-list"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // ==================== Theme Toggle ====================
+  const themeBtn = document.getElementById("themeToggle");
+  themeBtn.addEventListener("click", () => {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+    themeBtn.textContent = isDark ? "🌙 Dark Mode" : "☀️ Light Mode";
+  });
+
+  // ==================== Tabs ====================
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // ==================== Helper: Generic Animator ====================
+  function createFlowPlayer(cfg) {
+    let scenarioKey = Object.keys(cfg.scenarios)[0];
+    let stepIdx = 0;
+    let timer = null;
+
+    const dotsEl = document.getElementById(cfg.dotsId);
+    const playBtn = document.getElementById(cfg.playId);
+    const prevBtn = document.getElementById(cfg.prevId);
+    const nextBtn = document.getElementById(cfg.nextId);
+    const narrator = document.getElementById(cfg.narratorId);
+    const stepLabel = document.getElementById(cfg.stepLabelId);
+    const titleEl = document.getElementById(cfg.titleId);
+    const bodyEl = document.getElementById(cfg.bodyId);
+    const filesEl = document.getElementById(cfg.filesId);
+    const packet = document.getElementById(cfg.packetId);
+    const svg = document.getElementById(cfg.svgId);
+
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+      playBtn.textContent = "▶ Play";
+    }
+
+    function render() {
+      const steps = cfg.scenarios[scenarioKey];
+      const s = steps[stepIdx];
+
+      svg.querySelectorAll(".node-group").forEach(n => n.classList.remove("active", "success", "danger", "warn"));
+      svg.querySelectorAll(".edge-line").forEach(e => e.classList.remove("active", "success", "danger", "warn"));
+
+      const tone = s.tone || "active";
+      (s.nodes || []).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add(tone);
+      });
+      (s.edges || []).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add(tone);
+      });
+
+      if (packet && s.pos) {
+        packet.setAttribute("transform", `translate(${s.pos[0]}, ${s.pos[1]})`);
+        const color = tone === "danger" ? "#dc2626" : tone === "success" ? "#16a34a" : tone === "warn" ? "#d97706" : "#2563eb";
+        packet.querySelectorAll("circle")[0].setAttribute("fill", color);
+        packet.querySelectorAll("circle")[1].setAttribute("stroke", color);
+      }
+
+      narrator.className = "narrator" + (tone !== "active" ? " " + tone : "");
+      stepLabel.textContent = `STEP ${stepIdx + 1} / ${steps.length}`;
+      titleEl.textContent = s.title;
+      bodyEl.textContent = s.body;
+      filesEl.innerHTML = (s.files || []).map(f => `<span class="code-tag">${f}</span>`).join(" ");
+
+      dotsEl.innerHTML = "";
+      steps.forEach((_, i) => {
+        const d = document.createElement("span");
+        d.className = "dot" + (i === stepIdx ? " active" : i < stepIdx ? " visited" : "");
+        d.addEventListener("click", () => { stop(); stepIdx = i; render(); });
+        dotsEl.appendChild(d);
+      });
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (timer) { stop(); return; }
+      const steps = cfg.scenarios[scenarioKey];
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      render();
+      playBtn.textContent = "⏸ Pause";
+      timer = setInterval(() => {
+        if (stepIdx < steps.length - 1) {
+          stepIdx++;
+          render();
+        } else {
+          stop();
+        }
+      }, 2200);
+    });
+
+    prevBtn.addEventListener("click", () => {
+      stop();
+      if (stepIdx > 0) { stepIdx--; render(); }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      stop();
+      const steps = cfg.scenarios[scenarioKey];
+      stepIdx = (stepIdx + 1) % steps.length;
+      render();
+    });
+
+    if (cfg.scenarioAttr) {
+      document.querySelectorAll(`[${cfg.scenarioAttr}]`).forEach(btn => {
+        btn.addEventListener("click", () => {
+          stop();
+          document.querySelectorAll(`[${cfg.scenarioAttr}]`).forEach(b => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          scenarioKey = btn.getAttribute(cfg.scenarioAttr);
+          stepIdx = 0;
+          render();
+        });
+      });
+    }
+
+    render();
+  }
+
+  // ==================== PHASE 0 SCENARIOS ====================
+  createFlowPlayer({
+    svgId: "svg-p0", packetId: "p0-packet", dotsId: "p0-dots",
+    playId: "p0-play", prevId: "p0-prev", nextId: "p0-next",
+    narratorId: "p0-narrator", stepLabelId: "p0-step-label",
+    titleId: "p0-title", bodyId: "p0-body", filesId: "p0-files",
+    scenarioAttr: "data-p0-scenario",
+    scenarios: {
+      crud: [
+        { pos: [85, 36], nodes: ["p0-n-client"], edges: [], title: "1. Client sends HTTP request", body: "HR submits the Thymeleaf form (/ui/hr/employees) or sends JSON to POST /api/hr/employees.", files: ["form.html", "HrEmployeeRestController.java"] },
+        { pos: [282, 36], nodes: ["p0-n-ctrl"], edges: ["p0-e1"], title: "2. Controller validates Request DTO", body: "@Valid checks CreateEmployeeRequest (10-digit Indian phone regex, valid email, positive BigDecimal salary). Notice there is NO status field in the DTO, so clients cannot cheat status.", files: ["CreateEmployeeRequest.java", "EmployeeForm.java"] },
+        { pos: [490, 36], nodes: ["p0-n-svc"], edges: ["p0-e2"], title: "3. EmployeeService enforces business rules", body: "Runs inside @Transactional: normalizes email to lowercase, checks duplicate code/email, verifies optional manager isn't EXITED, and sets initial status = ONBOARDING.", files: ["EmployeeService.java", "EmployeeStatus.java"] },
+        { pos: [700, 36], nodes: ["p0-n-repo"], edges: ["p0-e3"], title: "4. Repository saves with @EntityGraph", body: "Spring Data JPA inserts the Employee entity. Read queries use @EntityGraph(attributePaths = \"manager\") to fetch manager names in 1 JOIN query instead of N+1 queries.", files: ["EmployeeRepository.java", "Employee.java"] },
+        { pos: [892, 36], nodes: ["p0-n-db"], edges: ["p0-e4"], tone: "success", title: "5. Flyway-validated MySQL persists & returns DTO", body: "MySQL stores the row in the Flyway V1 'employee' table. EmployeeMapper converts it to an immutable EmployeeResponse record (201 Created).", files: ["V1__create_employee_table.sql", "EmployeeMapper.java"] }
+      ],
+      softdelete: [
+        { pos: [85, 36], nodes: ["p0-n-client"], edges: [], title: "1. HR clicks Deactivate (or DELETE /api/hr/employees/{id})", body: "Previously this ran repo.deleteById(id) which wiped payroll and audit history forever.", files: ["list.html", "HrEmployeeRestController.java"] },
+        { pos: [490, 36], nodes: ["p0-n-svc"], edges: ["p0-e1", "p0-e2"], tone: "warn", title: "2. Service blocks if already EXITED", body: "deactivateEmployee() loads the row. If already EXITED, it throws InvalidStateException (409 Conflict). Otherwise it sets status = EXITED and exitDate = LocalDate.now().", files: ["EmployeeService.java", "InvalidStateException.java"] },
+        { pos: [892, 36], nodes: ["p0-n-repo", "p0-n-db"], edges: ["p0-e3", "p0-e4"], tone: "success", title: "3. UPDATE instead of DELETE (Historical record kept)", body: "SQL runs an UPDATE, never a DELETE. The exited employee stays viewable for HR in read-only mode (Edit & Deactivate buttons disappear).", files: ["EmployeeRepository.java", "view.html"] }
+      ],
+      errors: [
+        { pos: [490, 36], nodes: ["p0-n-svc"], edges: [], tone: "danger", title: "1. Domain exception thrown in Service", body: "Example: ResourceNotFoundException (404), DuplicateFieldException (409), or InvalidStateException (409).", files: ["ResourceNotFoundException.java", "InvalidStateException.java"] },
+        { pos: [460, 150], nodes: ["p0-n-ctrl", "p0-n-resterr"], edges: ["p0-e-rest"], tone: "danger", title: "2. If request came via @RestController (/api/**)", body: "GlobalExceptionHandler is scoped strictly to @RestController classes and always returns uniform JSON: {\"status\": 404, \"message\": \"...\"}.", files: ["GlobalExceptionHandler.java", "ApiErrorResponse.java"] },
+        { pos: [730, 150], nodes: ["p0-n-uierr"], edges: ["p0-e-ui"], tone: "warn", title: "3. If request came via @Controller (/ui/**)", body: "UiExceptionHandler catches it instead and renders a styled Thymeleaf HTML page (templates/error/error.html) with a Back to Dashboard button.", files: ["UiExceptionHandler.java", "error.html"] }
+      ]
+    }
+  });
+
+  // ==================== PHASE 1 SCENARIOS ====================
+  createFlowPlayer({
+    svgId: "svg-p1", packetId: "p1-packet", dotsId: "p1-dots",
+    playId: "p1-play", prevId: "p1-prev", nextId: "p1-next",
+    narratorId: "p1-narrator", stepLabelId: "p1-step-label",
+    titleId: "p1-title", bodyId: "p1-body", filesId: "p1-files",
+    scenarioAttr: "data-p1-scenario",
+    scenarios: {
+      "anon-ui": [
+        { pos: [75, 28], nodes: ["p1-n-req"], edges: [], title: "1. Unauthenticated browser visits /ui/hr/employees", body: "No JSESSIONID cookie is attached to the request.", files: ["SecurityConfig.java"] },
+        { pos: [242, 28], nodes: ["p1-n-auth"], edges: ["p1-e1"], title: "2. Anonymous principal assigned", body: "No session found, so Spring Security assigns an AnonymousAuthenticationToken.", files: ["SecurityConfig.java"] },
+        { pos: [795, 28], nodes: ["p1-n-authz"], edges: ["p1-e2", "p1-e3", "p1-e4"], tone: "warn", title: "3. AuthorizationFilter blocks → 302 Redirect to /login", body: "/ui/hr/** requires ROLE_HR. Because this is a browser route (not /api/**), LoginUrlAuthenticationEntryPoint redirects to /login. (/api/** instead gets 401 JSON!)", files: ["SecurityConfig.java", "login.html"] }
+      ],
+      "emp-hr": [
+        { pos: [75, 28], nodes: ["p1-n-req", "p1-n-auth"], edges: ["p1-e1"], title: "1. Logged-in EMPLOYEE requests GET /api/hr/employees", body: "Session restores CustomUserDetails with authority ROLE_EMPLOYEE.", files: ["CustomUserDetails.java"] },
+        { pos: [795, 28], nodes: ["p1-n-authz"], edges: ["p1-e2", "p1-e3", "p1-e4"], tone: "danger", title: "2. Rejected with 403 Forbidden JSON", body: "URL rule hasRole('HR') blocks it and apiAccessDeniedHandler returns {\"status\":403,\"message\":\"Access denied\"}. Even if bypassed in Java code, @PreAuthorize(\"hasRole('HR')\") on EmployeeService also throws AccessDeniedException!", files: ["SecurityConfig.java", "EmployeeService.java"] }
+      ],
+      "csrf-fail": [
+        { pos: [75, 28], nodes: ["p1-n-req", "p1-n-auth"], edges: ["p1-e1"], title: "1. Postman sends POST /api/hr/employees with Basic Auth", body: "Authentication succeeds as ROLE_HR, creating/using a session.", files: ["SecurityConfig.java"] },
+        { pos: [422, 28], nodes: ["p1-n-csrf"], edges: ["p1-e2"], tone: "danger", title: "2. CsrfFilter rejects missing X-CSRF-TOKEN → 403", body: "Mutating methods (POST/PUT/PATCH/DELETE) require a matching CSRF token. Call GET /api/csrf first and send header X-CSRF-TOKEN + JSESSIONID cookie to pass!", files: ["CsrfRestController.java", "SecurityConfig.java"] }
+      ],
+      "must-change": [
+        { pos: [242, 28], nodes: ["p1-n-req", "p1-n-auth", "p1-n-uds"], edges: ["p1-e1", "p1-e-db"], title: "1. New joiner signs in with temporary password", body: "CustomUserDetailsService loads users row where must_change_password = true.", files: ["CustomUserDetailsService.java"] },
+        { pos: [610, 28], nodes: ["p1-n-mcp"], edges: ["p1-e2", "p1-e3"], tone: "warn", title: "2. MustChangePasswordFilter intercepts EVERY route", body: "Trying to visit /dashboard or /ui/me/profile triggers an immediate 302 redirect to /change-password (or 403 JSON for /api/**). Only /change-password and /logout are allowed.", files: ["MustChangePasswordFilter.java"] },
+        { pos: [935, 28], nodes: ["p1-n-ctrl"], edges: ["p1-e4", "p1-e5"], tone: "success", title: "3. Password updated & HttpSession principal refreshed", body: "PasswordService hashes the new password with BCrypt, sets must_change_password = false, and AuthPageController saves the refreshed SecurityContext back into HttpSessionSecurityContextRepository!", files: ["PasswordService.java", "AuthPageController.java"] }
+      ],
+      disabled: [
+        { pos: [75, 28], nodes: ["p1-n-req", "p1-n-auth"], edges: ["p1-e1"], title: "1. Exited employee submits POST /login", body: "User enters their old email and password on /login.", files: ["login.html"] },
+        { pos: [242, 165], nodes: ["p1-n-uds"], edges: ["p1-e-db"], tone: "danger", title: "2. CustomUserDetails.isEnabled() returns false → Blocked!", body: "Spring Security checks isEnabled() before granting a session. Login fails with DisabledException and redirects to /login?error.", files: ["CustomUserDetails.java", "CustomUserDetailsService.java"] }
+      ],
+      "session-kick": [
+        { pos: [610, 165], nodes: ["p1-n-reg"], edges: ["p1-e-sess"], tone: "warn", title: "1. Active user session tracked in SessionRegistry", body: "CustomUserDetails overrides equals()/hashCode() by normalized email, and HttpSessionEventPublisher keeps Tomcat session creation/destruction in sync.", files: ["CustomUserDetails.java", "SecurityConfig.java"] },
+        { pos: [610, 28], nodes: ["p1-n-reg", "p1-n-auth"], edges: ["p1-e-sess"], tone: "danger", title: "2. HR marks employee EXITED → expireUserSessions(email)", body: "UserProvisioningService sets users.enabled = false AND calls session.expireNow() on every active session for that email. Their very next click redirects to /login?expired!", files: ["SessionManagementService.java", "UserProvisioningService.java"] }
+      ]
+    }
+  });
+
+  // ==================== PHASE 2A: INTERACTIVE STATE MACHINE ====================
+  const allowedMap = {
+    ONBOARDING: ["ACTIVE"],
+    ACTIVE: ["NOTICE_PERIOD"],
+    NOTICE_PERIOD: ["ACTIVE", "EXITED"],
+    EXITED: []
+  };
+  const edgeMap = {
+    "ONBOARDING->ACTIVE": "sm-e-on-ac",
+    "ACTIVE->NOTICE_PERIOD": "sm-e-ac-np",
+    "NOTICE_PERIOD->ACTIVE": "sm-e-np-ac",
+    "NOTICE_PERIOD->EXITED": "sm-e-np-ex"
+  };
+
+  let smState = "ONBOARDING";
+  const smLog = document.getElementById("sm-log");
+  const smBadge = document.getElementById("sm-current-badge");
+
+  function addSmLog(type, text) {
+    const div = document.createElement("div");
+    div.className = "sm-entry " + type;
+    div.textContent = text;
+    smLog.prepend(div);
+  }
+
+  function paintSm(flashEdge, flashTone, flashNode) {
+    ["ONBOARDING", "ACTIVE", "NOTICE_PERIOD", "EXITED"].forEach(s => {
+      const el = document.getElementById("sm-n-" + s);
+      el.classList.remove("active", "success", "danger", "warn");
+      if (s === smState) el.classList.add(s === "EXITED" ? "warn" : "active");
+    });
+    document.querySelectorAll("#svg-sm .edge-line").forEach(e => e.classList.remove("active", "success", "danger", "warn"));
+    if (flashEdge) {
+      const e = document.getElementById(flashEdge);
+      if (e) e.classList.add(flashTone);
+    }
+    if (flashNode) {
+      const n = document.getElementById("sm-n-" + flashNode);
+      if (n) { n.classList.add(flashTone); setTimeout(() => paintSm(), 900); }
+    }
+    smBadge.textContent = smState;
+  }
+
+  document.querySelectorAll("[data-sm-target]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-sm-target");
+      const allowed = allowedMap[smState].includes(target);
+      if (allowed) {
+        const edgeId = edgeMap[`${smState}->${target}`];
+        const prev = smState;
+        smState = target;
+        paintSm(edgeId, target === "EXITED" ? "warn" : "success");
+        let extra = "";
+        if (target === "EXITED") {
+          extra = " → Side effects: exitDate=today, users.enabled=false, SessionRegistry expired!";
+        }
+        addSmLog("ok", `✓ 200 OK: ${prev} → ${target} allowed.${extra}`);
+      } else {
+        paintSm(null, "danger", target);
+        addSmLog("err", `✗ 409 InvalidStateException: Cannot transition employee status from ${smState} to ${target}`);
+      }
+    });
+  });
+
+  document.getElementById("sm-reset").addEventListener("click", () => {
+    smState = "ONBOARDING";
+    paintSm();
+    addSmLog("info", "↺ Reset employee state back to ONBOARDING.");
+  });
+
+  // ==================== PHASE 2B: PROVISIONING & PROFILE FLOW ====================
+  createFlowPlayer({
+    svgId: "svg-p2", packetId: "p2-packet", dotsId: "p2-dots",
+    playId: "p2-play", prevId: "p2-prev", nextId: "p2-next",
+    narratorId: "p2-narrator", stepLabelId: "p2-step-label",
+    titleId: "p2-title", bodyId: "p2-body", filesId: "p2-files",
+    scenarios: {
+      main: [
+        { pos: [85, 22], nodes: ["p2-n-hr"], edges: [], title: "1. HR fills Add Employee form (or POST /api/hr/employees)", body: "HR enters code, name, email, phone, department, designation, BigDecimal salary, joining date, optional manager, and portal role (default EMPLOYEE).", files: ["HrEmployeePageController.java", "HrEmployeeRestController.java"] },
+        { pos: [292, 22], nodes: ["p2-n-emp"], edges: ["p2-e1"], title: "2. Employee saved in ONBOARDING status", body: "EmployeeService checks duplicate employeeCode/email inside one @Transactional method and persists the Employee row.", files: ["EmployeeService.java"] },
+        { pos: [512, 22], nodes: ["p2-n-prov"], edges: ["p2-e2"], title: "3. Linked login account auto-provisioned", body: "UserProvisioningService calls TemporaryPasswordGenerator (SecureRandom, 12 chars), hashes it with BCrypt, and inserts a users row with employee_id FK and must_change_password = true.", files: ["UserProvisioningService.java", "TemporaryPasswordGenerator.java"] },
+        { pos: [737, 22], nodes: ["p2-n-once"], edges: ["p2-e3"], tone: "warn", title: "4. Temporary password shown ONCE to HR", body: "REST returns CreatedEmployeeResponse (201). UI flashes the temporary password once on view.html—refreshing the page clears it forever because plaintext is never saved.", files: ["CreatedEmployeeResponse.java", "view.html"] },
+        { pos: [737, 156], nodes: ["p2-n-reset"], edges: ["p2-e4"], tone: "warn", title: "5. New employee logs in & is forced to reset password", body: "MustChangePasswordFilter blocks /ui/me/profile until /change-password succeeds. Once changed, the session principal updates immediately.", files: ["MustChangePasswordFilter.java", "PasswordService.java"] },
+        { pos: [85, 156], nodes: ["p2-n-me", "p2-n-phone"], edges: ["p2-e5", "p2-e6"], tone: "success", title: "6. Employee views My Profile & edits ONLY phone number", body: "EmployeeProfileService (@PreAuthorize(\"hasRole('EMPLOYEE')\")) gets employeeId solely from CurrentUserService (authenticated principal)—never trusting any ID sent by the browser!", files: ["EmployeeProfileService.java", "MeProfilePageController.java", "profile.html"] }
+      ]
+    }
+  });
+
+  // ==================== FILE MAP ====================
+  const files = [
+    { name: "V1__create_employee_table.sql", phase: "p0", desc: "Flyway migration creating the clean 'employee' table with BigDecimal salary, status enum column, manager self-FK, exit_date, and timestamps." },
+    { name: "Employee.java / EmployeeStatus.java", phase: "p0", desc: "JPA entity (@Getter/@Setter, no @Data) and lifecycle enum encoding the exact allowed status transitions." },
+    { name: "Create/UpdateEmployeeRequest & EmployeeResponse", phase: "p0", desc: "DTOs separating API/UI payloads from JPA entities so clients cannot overwrite status or internal columns." },
+    { name: "GlobalExceptionHandler & UiExceptionHandler", phase: "p0", desc: "Scoped handlers: @RestController errors return JSON ApiErrorResponse (400/403/404/409/422); @Controller errors render HTML error/error.html." },
+    { name: "V2__create_users_table.sql & UserAccount.java", phase: "p1", desc: "Flyway migration & entity storing email, BCrypt password_hash, Role (HR/EMPLOYEE), enabled, must_change_password, and nullable 1:1 employee_id FK." },
+    { name: "SecurityConfig.java", phase: "p1", desc: "Server-side sessions, form login, HTTP Basic, CSRF, session fixation, maximumSessions(1) + SessionRegistry, URL rules, and @EnableMethodSecurity." },
+    { name: "CustomUserDetails & CustomUserDetailsService", phase: "p1", desc: "Loads users from DB into Spring Security; overrides equals/hashCode by email so SessionRegistry reliably matches sessions." },
+    { name: "MustChangePasswordFilter & PasswordService", phase: "p1", desc: "Forces temporary-password users to /change-password before accessing UI/API, updates BCrypt hash, and saves refreshed SecurityContext to session." },
+    { name: "SessionManagementService & AdminUserSeeder", phase: "p1", desc: "Expires all active sessions for an offboarded email via SessionRegistry; seeds the first local HR admin from env vars." },
+    { name: "TemporaryPasswordGenerator & UserProvisioningService", phase: "p2", desc: "Generates SecureRandom 12-char temp passwords, creates linked user accounts on employee creation, syncs email edits, and disables accounts on exit." },
+    { name: "EmployeeService.java", phase: "p2", desc: "@PreAuthorize(\"hasRole('HR')\"): orchestrates employee CRUD + user provisioning, enforces EmployeeStatus state machine, and soft-deactivates without hard deletes." },
+    { name: "EmployeeProfileService & MeProfile*Controllers", phase: "p2", desc: "@PreAuthorize(\"hasRole('EMPLOYEE')\"): derives identity solely from CurrentUserService for /ui/me/profile and /api/me/profile/phone (read-only except phone)." }
+  ];
+
+  function renderFiles(filter) {
+    const list = document.getElementById("file-list");
+    const filtered = filter === "all" ? files : files.filter(f => f.phase === filter);
+    list.innerHTML = filtered.map(f => {
+      const label = f.phase === "p0" ? "Phase 0" : f.phase === "p1" ? "Phase 1" : "Phase 2";
+      const cls = f.phase === "p0" ? "b-p0" : f.phase === "p1" ? "b-p1" : "b-p2";
+      return `<div class="file-item">
+        <div class="file-top"><span class="file-name">${f.name}</span><span class="badge ${cls}">${label}</span></div>
+        <div class="file-desc">${f.desc}</div>
+      </div>`;
+    }).join("");
+  }
+
+  document.querySelectorAll("[data-file-filter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-file-filter]").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      renderFiles(btn.getAttribute("data-file-filter"));
+    });
+  });
+
+  renderFiles("all");
+</script>
+</body>
+</html>
