@@ -34,3 +34,11 @@ spring:
     suffix: .html
     mode: HTML
     encoding: UTF-8
+
+# Application-specific settings (override secrets with env vars outside local dev)
+app:
+  seed:
+    hr:
+      enabled: ${SEED_HR_ENABLED:true}
+      email: ${DEFAULT_HR_EMAIL:hr@company.com}
+      password: ${DEFAULT_HR_PASSWORD:HrAdmin@123}

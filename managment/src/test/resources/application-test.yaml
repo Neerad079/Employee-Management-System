@@ -14,3 +14,10 @@ spring:
       ddl-auto: validate
     show-sql: false
     open-in-view: false
+
+app:
+  seed:
+    hr:
+      enabled: false
+      email: hr@test.local
+      password: TestPassword@123
