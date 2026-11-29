@@ -10,14 +10,27 @@
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<div class="container" style="max-width: 720px;">
+<div class="container" style="max-width: 760px;">
     <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
     <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <div th:if="${temporaryPassword}" class="credential-box">
+        <h3>One-Time Login Credentials (Shown Once)</h3>
+        <p>Share these credentials securely with the employee. They will be forced to change this password on first login.</p>
+        <div class="credential-row">
+            <span>Email:</span>
+            <code class="mono-code" th:text="${createdAccountEmail}">user@company.com</code>
+        </div>
+        <div class="credential-row">
+            <span>Temporary Password:</span>
+            <code class="mono-code" th:text="${temporaryPassword}">TempPass123!</code>
+        </div>
+    </div>
 
     <div class="header">
         <div class="title-group">
             <h1 th:text="${employee.fullName()}">Employee Details</h1>
-            <p>Profile information and lifecycle status</p>
+            <p>Profile information, linked account, and lifecycle status</p>
         </div>
         <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/employees}">Back to Directory</a>
     </div>
@@ -72,7 +85,7 @@
             <td th:text="${employee.exitDate}"></td>
         </tr>
         <tr>
-            <th>Status</th>
+            <th>Lifecycle Status</th>
             <td>
                 <span th:text="${employee.status.displayName}"
                       th:class="${employee.status.name() == 'ACTIVE' ? 'badge badge-active'
@@ -80,6 +93,15 @@
                                  : (employee.status.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
                                  : 'badge badge-exited'))}">
                 </span>
+            </td>
+        </tr>
+        <tr th:if="${accountSummary != null}">
+            <th>Login Account</th>
+            <td>
+                <span th:text="${accountSummary.role()}" class="badge badge-onboarding"></span>
+                <span th:if="${accountSummary.enabled()}" class="badge badge-active">Enabled</span>
+                <span th:if="${!accountSummary.enabled()}" class="badge badge-exited">Disabled</span>
+                <span th:if="${accountSummary.mustChangePassword()}" class="badge badge-notice">Password Reset Pending</span>
             </td>
         </tr>
         <tr>
@@ -91,6 +113,27 @@
             <td th:text="${#temporals.format(employee.updatedAt, 'yyyy-MM-dd HH:mm')}"></td>
         </tr>
     </table>
+
+    <div th:if="${allowedNextStatuses != null and !allowedNextStatuses.isEmpty()}" class="lifecycle-panel">
+        <div class="lifecycle-header">
+            <h3>Lifecycle Transitions</h3>
+            <p>Allowed transitions from <strong th:text="${employee.status.displayName}"></strong></p>
+        </div>
+        <div class="actions-cell" style="flex-wrap: wrap;">
+            <form th:each="nextStatus : ${allowedNextStatuses}"
+                  th:action="@{/ui/hr/employees/{id}/status(id=${employee.employeeId})}"
+                  method="post"
+                  style="display: inline;"
+                  th:onsubmit="${nextStatus.name() == 'EXITED'} ? 'return confirm(\'Mark employee as EXITED? This is final and disables their login account.\');' : 'return true;'">
+                <input type="hidden" name="status" th:value="${nextStatus.name()}">
+                <button type="submit"
+                        th:class="${nextStatus.name() == 'EXITED' ? 'btn btn-danger btn-sm' : 'btn btn-secondary btn-sm'}"
+                        th:text="'Move to ' + ${nextStatus.displayName}">
+                    Transition
+                </button>
+            </form>
+        </div>
+    </div>
 
     <div class="form-actions">
         <a th:if="${employee.status.name() != 'EXITED'}"

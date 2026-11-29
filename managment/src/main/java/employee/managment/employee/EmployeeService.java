@@ -1,9 +1,11 @@
 package employee.managment.employee;
 
+import employee.managment.auth.UserProvisioningService;
 import employee.managment.common.exception.DuplicateFieldException;
 import employee.managment.common.exception.InvalidStateException;
 import employee.managment.common.exception.ResourceNotFoundException;
 import employee.managment.employee.dto.CreateEmployeeRequest;
+import employee.managment.employee.dto.CreatedEmployeeResponse;
 import employee.managment.employee.dto.EmployeeResponse;
 import employee.managment.employee.dto.UpdateEmployeeRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 @Transactional(readOnly = true)
@@ -20,9 +23,13 @@ import java.util.Locale;
 public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
+    private final UserProvisioningService userProvisioningService;
 
-    public EmployeeService(EmployeeRepository employeeRepository) {
+    public EmployeeService(
+            EmployeeRepository employeeRepository,
+            UserProvisioningService userProvisioningService) {
         this.employeeRepository = employeeRepository;
+        this.userProvisioningService = userProvisioningService;
     }
 
     public List<EmployeeResponse> getAllEmployees() {
@@ -35,6 +42,10 @@ public class EmployeeService {
     public EmployeeResponse getEmployeeById(Long id) {
         Employee employee = findEmployeeOrThrow(id);
         return EmployeeMapper.toResponse(employee);
+    }
+
+    public Optional<UserProvisioningService.AccountSummary> getEmployeeAccountSummary(Long employeeId) {
+        return userProvisioningService.findAccountSummaryByEmployeeId(employeeId);
     }
 
     public List<EmployeeResponse> searchEmployees(String keyword) {
@@ -56,7 +67,7 @@ public class EmployeeService {
     }
 
     @Transactional
-    public EmployeeResponse createEmployee(CreateEmployeeRequest request) {
+    public CreatedEmployeeResponse createEmployee(CreateEmployeeRequest request) {
         String normalizedEmail = normalizeEmail(request.email());
 
         if (employeeRepository.existsByEmployeeCode(request.employeeCode())) {
@@ -83,7 +94,16 @@ public class EmployeeService {
                 .build();
 
         Employee saved = employeeRepository.save(employee);
-        return EmployeeMapper.toResponse(saved);
+        UserProvisioningService.ProvisionedAccount account =
+                userProvisioningService.createAccountForEmployee(saved, request.role());
+
+        return new CreatedEmployeeResponse(
+                EmployeeMapper.toResponse(saved),
+                account.email(),
+                account.role(),
+                account.temporaryPassword(),
+                account.mustChangePassword()
+        );
     }
 
     @Transactional
@@ -116,6 +136,8 @@ public class EmployeeService {
         employee.setJoiningDate(request.joiningDate());
         employee.setManager(manager);
 
+        userProvisioningService.syncEmailForEmployee(id, normalizedEmail);
+
         Employee saved = employeeRepository.save(employee);
         return EmployeeMapper.toResponse(saved);
     }
@@ -134,6 +156,7 @@ public class EmployeeService {
         employee.setStatus(targetStatus);
         if (targetStatus == EmployeeStatus.EXITED) {
             employee.setExitDate(LocalDate.now());
+            userProvisioningService.disableAccountForEmployee(id);
         }
 
         Employee saved = employeeRepository.save(employee);
@@ -141,8 +164,8 @@ public class EmployeeService {
     }
 
     /**
-     * Soft-deletes an employee by marking them EXITED and recording exitDate.
-     * Employee records are never physically deleted from the database.
+     * Soft-deletes an employee by marking them EXITED, recording exitDate,
+     * disabling their login account, and immediately expiring active sessions.
      */
     @Transactional
     public EmployeeResponse deactivateEmployee(Long id) {
@@ -154,6 +177,7 @@ public class EmployeeService {
 
         employee.setStatus(EmployeeStatus.EXITED);
         employee.setExitDate(LocalDate.now());
+        userProvisioningService.disableAccountForEmployee(id);
 
         Employee saved = employeeRepository.save(employee);
         return EmployeeMapper.toResponse(saved);

@@ -1,5 +1,6 @@
 package employee.managment.employee.dto;
 
+import employee.managment.auth.Role;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -59,10 +60,12 @@ public class EmployeeForm {
 
     private Long managerId;
 
+    private Role role = Role.EMPLOYEE;
+
     public CreateEmployeeRequest toCreateRequest() {
         return new CreateEmployeeRequest(
                 employeeCode, firstName, lastName, email, phoneNo,
-                department, designation, salary, joiningDate, managerId
+                department, designation, salary, joiningDate, managerId, role
         );
     }
 

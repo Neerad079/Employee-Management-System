@@ -1,8 +1,10 @@
 package employee.managment.employee;
 
 import employee.managment.employee.dto.CreateEmployeeRequest;
+import employee.managment.employee.dto.CreatedEmployeeResponse;
 import employee.managment.employee.dto.EmployeeResponse;
 import employee.managment.employee.dto.UpdateEmployeeRequest;
+import employee.managment.employee.dto.UpdateEmployeeStatusRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -38,11 +40,11 @@ public class HrEmployeeRestController {
     }
 
     @PostMapping
-    public ResponseEntity<EmployeeResponse> createEmployee(@Valid @RequestBody CreateEmployeeRequest request) {
-        EmployeeResponse created = employeeService.createEmployee(request);
+    public ResponseEntity<CreatedEmployeeResponse> createEmployee(@Valid @RequestBody CreateEmployeeRequest request) {
+        CreatedEmployeeResponse created = employeeService.createEmployee(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
-                .buildAndExpand(created.employeeId())
+                .buildAndExpand(created.employee().employeeId())
                 .toUri();
         return ResponseEntity.created(location).body(created);
     }
@@ -52,6 +54,13 @@ public class HrEmployeeRestController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateEmployeeRequest request) {
         return ResponseEntity.ok(employeeService.updateEmployee(id, request));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<EmployeeResponse> transitionStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateEmployeeStatusRequest request) {
+        return ResponseEntity.ok(employeeService.transitionStatus(id, request.status()));
     }
 
     @DeleteMapping("/{id}")

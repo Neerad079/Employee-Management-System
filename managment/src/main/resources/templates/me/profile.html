@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - HR Portal</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container" style="max-width: 740px;">
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <div class="header">
+        <div class="title-group">
+            <h1>My Profile</h1>
+            <p>Employment details are managed by HR; you may update your contact phone number below</p>
+        </div>
+        <a class="btn btn-secondary btn-sm" th:href="@{/ui/me/dashboard}">Back to Portal</a>
+    </div>
+
+    <table class="detail-table">
+        <tr>
+            <th>Employee Code</th>
+            <td th:text="${profile.employeeCode}"></td>
+        </tr>
+        <tr>
+            <th>Full Name</th>
+            <td th:text="${profile.fullName()}"></td>
+        </tr>
+        <tr>
+            <th>Work Email</th>
+            <td th:text="${profile.email}"></td>
+        </tr>
+        <tr>
+            <th>Department</th>
+            <td th:text="${profile.department}"></td>
+        </tr>
+        <tr>
+            <th>Designation</th>
+            <td th:text="${profile.designation}"></td>
+        </tr>
+        <tr>
+            <th>Reporting Manager</th>
+            <td th:text="${profile.managerName != null ? profile.managerName : '-'}"></td>
+        </tr>
+        <tr>
+            <th>Salary</th>
+            <td th:text="${#numbers.formatDecimal(profile.salary, 1, 'COMMA', 2, 'POINT')}"></td>
+        </tr>
+        <tr>
+            <th>Joining Date</th>
+            <td th:text="${profile.joiningDate}"></td>
+        </tr>
+        <tr>
+            <th>Status</th>
+            <td>
+                <span th:text="${profile.status.displayName}"
+                      th:class="${profile.status.name() == 'ACTIVE' ? 'badge badge-active'
+                                 : (profile.status.name() == 'ONBOARDING' ? 'badge badge-onboarding'
+                                 : (profile.status.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
+                                 : 'badge badge-exited'))}">
+                </span>
+            </td>
+        </tr>
+    </table>
+
+    <div class="lifecycle-panel">
+        <div class="lifecycle-header">
+            <h3>Update Contact Phone Number</h3>
+            <p>Enter a valid 10-digit Indian mobile number starting with 6–9</p>
+        </div>
+
+        <form th:action="@{/ui/me/profile/phone}" th:object="${phoneForm}" method="post">
+            <div class="search-bar" style="margin-bottom: 0; align-items: flex-start;">
+                <div class="form-group" style="flex: 1; min-width: 220px;">
+                    <input type="text"
+                           id="phoneNo"
+                           th:field="*{phoneNo}"
+                           inputmode="numeric"
+                           maxlength="10"
+                           placeholder="10-digit mobile number"
+                           required>
+                    <p class="error-msg"
+                       th:if="${#fields.hasErrors('phoneNo')}"
+                       th:errors="*{phoneNo}"></p>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Phone</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>
