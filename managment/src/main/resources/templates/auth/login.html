@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - HR Portal</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="container auth-card">
+    <div class="header" style="margin-bottom: 20px;">
+        <div class="title-group">
+            <h1>HR Portal</h1>
+            <p>Sign in with your company email and password</p>
+        </div>
+    </div>
+
+    <div th:if="${param.error}" class="alert-error">
+        Invalid email or password, or your account has been disabled.
+    </div>
+    <div th:if="${param.logout}" class="alert-success">
+        You have been signed out successfully.
+    </div>
+    <div th:if="${param.expired}" class="alert-info">
+        Your session expired. Please sign in again.
+    </div>
+
+    <form th:action="@{/login}" method="post">
+        <div class="form-stack">
+            <div class="form-group">
+                <label for="email">Work Email</label>
+                <input type="email"
+                       id="email"
+                       name="email"
+                       placeholder="you@company.com"
+                       autocomplete="username"
+                       required
+                       autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password"
+                       id="password"
+                       name="password"
+                       placeholder="Enter your password"
+                       autocomplete="current-password"
+                       required>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 20px;">
+            Sign In
+        </button>
+    </form>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<nav th:fragment="navbar" class="navbar" sec:authorize="isAuthenticated()">
+    <div class="navbar-inner">
+        <div class="navbar-left">
+            <a class="navbar-brand" th:href="@{/dashboard}">HR Portal</a>
+            <div class="nav-links">
+                <a sec:authorize="hasRole('HR')"
+                   class="nav-link"
+                   th:href="@{/ui/hr/employees}">Employees</a>
+                <a sec:authorize="hasRole('EMPLOYEE')"
+                   class="nav-link"
+                   th:href="@{/ui/me/dashboard}">My Portal</a>
+            </div>
+        </div>
+
+        <div class="navbar-right">
+            <span class="nav-user-email" sec:authentication="name">user@company.com</span>
+            <span sec:authorize="hasRole('HR')" class="badge badge-onboarding">HR</span>
+            <span sec:authorize="hasRole('EMPLOYEE')" class="badge badge-active">Employee</span>
+            <a class="btn btn-secondary btn-sm" th:href="@{/change-password}">Change Password</a>
+            <form th:action="@{/logout}" method="post" style="display: inline;">
+                <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+</body>
+</html>
