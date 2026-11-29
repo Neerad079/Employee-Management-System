@@ -12,12 +12,25 @@
                 <a sec:authorize="hasRole('HR')"
                    class="nav-link"
                    th:href="@{/ui/hr/employees}">Employees</a>
+                <a sec:authorize="hasRole('HR')"
+                   class="nav-link"
+                   th:href="@{/ui/hr/leaves}">Leave Queue</a>
+                <a sec:authorize="hasRole('HR')"
+                   class="nav-link"
+                   th:href="@{/ui/hr/holidays}">Holidays</a>
+                <a sec:authorize="hasRole('HR')"
+                   class="nav-link"
+                   th:href="@{/ui/hr/leave-types}">Leave Types &amp; Balances</a>
+
                 <a sec:authorize="hasRole('EMPLOYEE')"
                    class="nav-link"
                    th:href="@{/ui/me/dashboard}">My Portal</a>
                 <a sec:authorize="hasRole('EMPLOYEE')"
                    class="nav-link"
                    th:href="@{/ui/me/profile}">My Profile</a>
+                <a sec:authorize="hasRole('EMPLOYEE')"
+                   class="nav-link"
+                   th:href="@{/ui/me/leaves}">My Leaves</a>
             </div>
         </div>
 

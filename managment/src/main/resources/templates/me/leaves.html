@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Leaves - HR Portal</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <div class="header">
+        <div class="title-group">
+            <h1>My Leave Balances &amp; Requests</h1>
+            <p>Weekends and organization holidays are automatically excluded from leave day counts</p>
+        </div>
+        <form th:action="@{/ui/me/leaves}" method="get" class="actions-cell">
+            <label for="yearFilter" style="margin: 0;">Year:</label>
+            <input type="number" id="yearFilter" name="year" th:value="${selectedYear}"
+                   min="2000" max="2100" style="width: 100px;">
+            <button type="submit" class="btn btn-secondary btn-sm">View</button>
+        </form>
+    </div>
+
+    <!-- Balance Cards -->
+    <div th:if="${!#lists.isEmpty(balances)}" class="info-grid" style="margin-bottom: 24px;">
+        <div class="balance-card" th:each="b : ${balances}">
+            <div class="balance-type" th:text="${b.leaveTypeName}">Leave Type</div>
+            <div class="balance-remaining" th:text="${b.remaining}">0</div>
+            <div class="balance-meta" th:text="'Remaining · Allocated: ' + ${b.allocated} + ' · Used: ' + ${b.used}"></div>
+        </div>
+    </div>
+    <div th:if="${#lists.isEmpty(balances)}" class="alert-info">
+        No leave balances have been allocated to you for <strong th:text="${selectedYear}"></strong> yet. Contact HR to allocate your quota.
+    </div>
+
+    <!-- Apply Form + Holidays -->
+    <div class="split-grid" style="margin-bottom: 28px;">
+        <div class="lifecycle-panel" style="margin-bottom: 0;">
+            <div class="lifecycle-header">
+                <h3>Apply for Leave</h3>
+                <p>Start date must be today or later, within a single calendar year</p>
+            </div>
+            <form th:action="@{/ui/me/leaves}" th:object="${leaveForm}" method="post">
+                <div class="form-stack">
+                    <div class="form-group">
+                        <label for="leaveTypeId">Leave Type</label>
+                        <select id="leaveTypeId" th:field="*{leaveTypeId}" required>
+                            <option value="">-- Select Leave Type --</option>
+                            <option th:each="leaveType : ${leaveTypes}" th:value="${leaveType.id}" th:text="${leaveType.name}"></option>
+                        </select>
+                        <p class="error-msg" th:if="${#fields.hasErrors('leaveTypeId')}" th:errors="*{leaveTypeId}"></p>
+                    </div>
+                    <div class="form-grid" style="margin-bottom: 0;">
+                        <div class="form-group">
+                            <label for="startDate">Start Date</label>
+                            <input type="date" id="startDate" th:field="*{startDate}" required>
+                            <p class="error-msg" th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}"></p>
+                        </div>
+                        <div class="form-group">
+                            <label for="endDate">End Date</label>
+                            <input type="date" id="endDate" th:field="*{endDate}" required>
+                            <p class="error-msg" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}"></p>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="reason">Reason</label>
+                        <textarea id="reason" th:field="*{reason}" rows="3" maxlength="500"
+                                  placeholder="Briefly explain your leave request" required></textarea>
+                        <p class="error-msg" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}"></p>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="margin-top: 14px;">Submit Leave Request</button>
+            </form>
+        </div>
+
+        <div class="lifecycle-panel" style="margin-bottom: 0;">
+            <div class="lifecycle-header">
+                <h3 th:text="'Organization Holidays (' + ${selectedYear} + ')'">Holidays</h3>
+                <p>These dates do not count against your leave balance</p>
+            </div>
+            <div th:if="${!#lists.isEmpty(holidays)}" class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Holiday</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="h : ${holidays}">
+                            <td th:text="${h.holidayDate}"></td>
+                            <td th:text="${h.name}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:if="${#lists.isEmpty(holidays)}" class="empty-state" style="padding: 20px;">
+                <p>No holidays listed for this year.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Requests History -->
+    <div class="header" style="margin-bottom: 14px;">
+        <div class="title-group">
+            <h1 style="font-size: 1.15rem;">My Leave Requests</h1>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Type</th>
+                    <th>Dates</th>
+                    <th>Working Days</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>HR Comment</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="req : ${requests}">
+                    <td th:text="'#' + ${req.id}"></td>
+                    <td th:text="${req.leaveTypeName}"></td>
+                    <td th:text="${req.startDate + ' → ' + req.endDate}"></td>
+                    <td><strong th:text="${req.days}"></strong></td>
+                    <td style="max-width: 220px;" th:text="${req.reason}"></td>
+                    <td>
+                        <span th:text="${req.status.displayName}"
+                              th:class="${req.status.name() == 'APPROVED' ? 'badge badge-active'
+                                         : (req.status.name() == 'PENDING' ? 'badge badge-notice'
+                                         : (req.status.name() == 'REJECTED' ? 'badge badge-rejected'
+                                         : 'badge badge-exited'))}">
+                        </span>
+                    </td>
+                    <td th:text="${req.reviewerComment != null ? req.reviewerComment : '-'}"></td>
+                    <td>
+                        <form th:if="${req.status.name() == 'PENDING'}"
+                              th:action="@{/ui/me/leaves/{id}/cancel(id=${req.id})}"
+                              method="post"
+                              style="display: inline;"
+                              onsubmit="return confirm('Cancel this pending leave request?');">
+                            <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                        </form>
+                        <span th:if="${req.status.name() != 'PENDING'}" style="font-size: 0.78rem; color: #64748b;">-</span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${#lists.isEmpty(requests)}" class="empty-state">
+        <p>You haven't submitted any leave requests yet.</p>
+    </div>
+</div>
+
+</body>
+</html>
