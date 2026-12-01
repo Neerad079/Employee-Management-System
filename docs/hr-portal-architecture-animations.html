@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HR Portal — Animated Architecture Walkthrough (Phases 0–5)</title>
+  <title>HR Portal — Animated Architecture Walkthrough (Phases 0–6)</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -235,6 +235,7 @@
     .b-p3 { background: var(--warn-soft); color: var(--warn); }
     .b-p4 { background: var(--primary-soft); color: var(--primary); }
     .b-p5 { background: var(--danger-soft); color: var(--danger); }
+    .b-p6 { background: var(--success-soft); color: var(--success); }
 
     /* Interactive Checklist Simulator (Phase 4) */
     .ob-list { display: flex; flex-direction: column; gap: 8px; }
@@ -302,7 +303,7 @@
   <header class="topbar">
     <div>
       <h1>HR Portal — Animated Code Walkthrough</h1>
-      <p>Interactive visual guide to how your Spring Boot 4 codebase runs across Phases 0–5</p>
+      <p>Interactive visual guide to how your Spring Boot 4 codebase runs across Phases 0–6</p>
     </div>
     <div class="topbar-right">
       <div class="roadmap" title="Completed phases">
@@ -311,8 +312,8 @@
         <span class="phase-pill done">P2 Lifecycle</span>
         <span class="phase-pill done">P3 Leave</span>
         <span class="phase-pill done">P4 Onboard</span>
-        <span class="phase-pill current">P5 Offboard</span>
-        <span class="phase-pill">P6 Polish</span>
+        <span class="phase-pill done">P5 Offboard</span>
+        <span class="phase-pill current">P6 Polish</span>
       </div>
       <button class="btn" id="themeToggle">🌙 Dark Mode</button>
     </div>
@@ -320,17 +321,18 @@
 
   <!-- Navigation Tabs -->
   <nav class="tabs" role="tablist">
-    <button class="tab-btn active" data-tab="p0">Phase 0 · Architecture &amp; Flyway</button>
+    <button class="tab-btn" data-tab="p0">Phase 0 · Architecture &amp; Flyway</button>
     <button class="tab-btn" data-tab="p1">Phase 1 · Security Filter Chain &amp; CSRF</button>
     <button class="tab-btn" data-tab="p2">Phase 2 · Lifecycle &amp; State Machine</button>
     <button class="tab-btn" data-tab="p3">Phase 3 · Leave Management</button>
     <button class="tab-btn" data-tab="p4">Phase 4 · Onboarding</button>
     <button class="tab-btn" data-tab="p5">Phase 5 · Offboarding</button>
+    <button class="tab-btn active" data-tab="p6">Phase 6 · Polish (Dashboards, Audit &amp; Mail)</button>
     <button class="tab-btn" data-tab="map">Database ER &amp; File Map</button>
   </nav>
 
   <!-- ==================== TAB 1: PHASE 0 ==================== -->
-  <section id="tab-p0" class="panel active">
+  <section id="tab-p0" class="panel">
     <div class="card">
       <div class="card-header">
         <div>
@@ -1142,13 +1144,143 @@
     </div>
   </section>
 
-  <!-- ==================== TAB 7: ER & FILE MAP ==================== -->
+  <!-- ==================== TAB 7: PHASE 6 (POLISH) ==================== -->
+  <section id="tab-p6" class="panel active">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 6A: Audit Trail, Event Listeners, Optional Email &amp; Dashboards</h2>
+          <p>See how <code>AuditService</code>, <code>AuthAuditListener</code>, <code>EmailNotificationService</code>, and <code>DashboardService</code> plug into Phases 1–5 without breaking existing transactions.</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <button class="btn btn-primary" id="p6-play">▶ Play</button>
+          <button class="btn" id="p6-prev">◀ Prev</button>
+          <button class="btn" id="p6-next">Next ▶</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn selected" data-p6-scenario="audit">1. Audit Trail Flow</button>
+        <button class="btn" data-p6-scenario="login">2. Login Events (AuthAuditListener)</button>
+        <button class="btn" data-p6-scenario="mail">3. Optional Email &amp; Fault Resilience</button>
+        <button class="btn" data-p6-scenario="dash">4. Role-Based Dashboards</button>
+        <span class="spacer"></span>
+        <div class="step-dots" id="p6-dots"></div>
+      </div>
+
+      <div class="stage-wrap">
+        <svg class="diagram" viewBox="0 0 980 280" id="svg-p6">
+          <path id="p6-e1" class="edge-line" d="M 180 82 L 245 82" marker-end="url(#arr)" />
+          <path id="p6-e2" class="edge-line" d="M 435 82 L 500 82" marker-end="url(#arr)" />
+          <path id="p6-e3" class="edge-line" d="M 695 82 L 755 82" marker-end="url(#arr)" />
+          <path id="p6-e4" class="edge-line" d="M 595 122 L 595 178" marker-end="url(#arr)" />
+          <path id="p6-e5" class="edge-line" d="M 855 122 L 855 178" marker-end="url(#arr)" />
+
+          <g class="node-group" id="p6-n-src" transform="translate(15,42)">
+            <rect class="node-rect" width="165" height="80" />
+            <text class="node-title" x="82" y="30">Lifecycle / Auth Event</text>
+            <text class="node-sub" x="82" y="48">Service tx OR</text>
+            <text class="node-sub" x="82" y="64">Spring Security Event</text>
+          </g>
+          <g class="node-group" id="p6-n-svc" transform="translate(245,42)">
+            <rect class="node-rect" width="190" height="80" />
+            <text class="node-title" x="95" y="30">AuditService / Listener</text>
+            <text class="node-sub" x="95" y="48">Resolves CustomUserDetails</text>
+            <text class="node-sub" x="95" y="64">or fallback SYSTEM / Login</text>
+          </g>
+          <g class="node-group" id="p6-n-db" transform="translate(500,42)">
+            <rect class="node-rect" width="195" height="80" />
+            <text class="node-title" x="97" y="30">Flyway V6 audit_log</text>
+            <text class="node-sub" x="97" y="48">ON DELETE SET NULL FK</text>
+            <text class="node-sub" x="97" y="64">Paginated filter UI/API</text>
+          </g>
+          <g class="node-group" id="p6-n-mail" transform="translate(755,42)">
+            <rect class="node-rect" width="210" height="80" />
+            <text class="node-title" x="105" y="30">EmailNotificationService</text>
+            <text class="node-sub" x="105" y="48">app.mail.enabled=false?</text>
+            <text class="node-sub" x="105" y="64">Catches MailException</text>
+          </g>
+          <g class="node-group" id="p6-n-dash" transform="translate(465,178)">
+            <rect class="node-rect" width="260" height="78" />
+            <text class="node-title" x="130" y="30">DashboardService (HR &amp; ME)</text>
+            <text class="node-sub" x="130" y="48">KPIs, Holidays, Balances, Audit</text>
+            <text class="node-sub" x="130" y="64">/ui/hr/dashboard &amp; /ui/me/dashboard</text>
+          </g>
+          <g class="node-group" id="p6-n-safe" transform="translate(755,178)">
+            <rect class="node-rect" width="210" height="78" />
+            <text class="node-title" x="105" y="30">DB Transaction Safe!</text>
+            <text class="node-sub" x="105" y="48">SMTP outage logged only</text>
+            <text class="node-sub" x="105" y="64">Zero raw passwords emailed</text>
+          </g>
+
+          <g id="p6-packet" class="packet" transform="translate(97, 24)">
+            <circle r="11" fill="var(--primary)" />
+            <circle r="16" fill="none" stroke="var(--primary)" stroke-width="2" opacity="0.45" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="narrator" id="p6-narrator">
+        <div class="narrator-text">
+          <div class="step-label" id="p6-step-label">STEP 1</div>
+          <div class="step-title" id="p6-title"></div>
+          <div class="step-body" id="p6-body"></div>
+        </div>
+        <div class="files-box" id="p6-files"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 6B: Interactive Audit Log &amp; Mail Config Simulator</h2>
+          <p>Toggle <code>app.mail.enabled</code> and SMTP health, trigger real Phase 1–5 actions, and watch both the filterable <code>audit_log</code> and email dispatch behavior.</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <button class="btn selected" id="p6-mail-off">app.mail.enabled = false</button>
+          <button class="btn" id="p6-mail-on">app.mail.enabled = true</button>
+          <button class="btn" id="p6-smtp-toggle">SMTP: Healthy</button>
+          <button class="btn" id="p6-sim-reset">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn btn-primary" data-p6-event="emp_create">+ Create Employee</button>
+        <button class="btn btn-primary" data-p6-event="leave_approve">✓ Approve Leave</button>
+        <button class="btn btn-primary" data-p6-event="onboard_done">★ Complete Onboarding</button>
+        <button class="btn btn-primary" data-p6-event="sep_done">✕ Complete Offboarding</button>
+        <button class="btn" data-p6-event="login_fail">! Simulate Failed Login</button>
+        <span class="spacer"></span>
+        <select id="p6-filter-action" style="padding:7px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:0.82rem;">
+          <option value="ALL">Filter: All Actions</option>
+          <option value="EMPLOYEE_CREATED">EMPLOYEE_CREATED</option>
+          <option value="LEAVE_APPROVED">LEAVE_APPROVED</option>
+          <option value="ONBOARDING_COMPLETED">ONBOARDING_COMPLETED</option>
+          <option value="SEPARATION_COMPLETED">SEPARATION_COMPLETED</option>
+          <option value="LOGIN_FAILURE">LOGIN_FAILURE</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div style="font-size:0.8rem; font-weight:700; color:var(--muted); margin-bottom:6px;">LIVE AUDIT_LOG TABLE</div>
+          <div class="sm-log" id="p6-audit-log"></div>
+        </div>
+        <div>
+          <div style="font-size:0.8rem; font-weight:700; color:var(--muted); margin-bottom:6px;">EMAILNOTIFICATION_SERVICE LOG</div>
+          <div class="sm-log" id="p6-mail-log"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 8: ER & FILE MAP ==================== -->
   <section id="tab-map" class="panel">
     <div class="card">
       <div class="card-header">
         <div>
-          <h2>Database Schema (Flyway V1–V5)</h2>
-          <p><code>V1</code> owns <code>employee</code>, <code>V2</code> adds <code>users</code>, <code>V3</code> adds leave tables, <code>V4</code> adds onboarding, and <code>V5</code> adds offboarding (<code>separation_request</code>, <code>exit_task_template</code>, <code>exit_task</code>).</p>
+          <h2>Database Schema (Flyway V1–V6)</h2>
+          <p><code>V1</code> owns <code>employee</code>, <code>V2</code> adds <code>users</code>, <code>V3</code> adds leave tables, <code>V4</code> adds onboarding, <code>V5</code> adds offboarding, and <code>V6</code> adds <code>audit_log</code>.</p>
         </div>
       </div>
 
@@ -1235,6 +1367,18 @@
           <div class="er-row"><span class="er-col">exit_task_template(title, owner, due_after_days)</span><span class="er-type">4 default rows seeded</span></div>
           <div class="er-row"><span class="er-col"><span class="fk">FK</span>exit_task(separation_request_id, owner, status)</span><span class="er-type">TaskStatus / FK users</span></div>
         </div>
+
+        <div class="er-table">
+          <div class="er-head v2">
+            <span>audit_log</span>
+            <span style="font-size:0.75rem; opacity:0.9;">V6__create_audit_log_table.sql</span>
+          </div>
+          <div class="er-row"><span class="er-col"><span class="pk">PK</span>id</span><span class="er-type">BIGINT AUTO_INCREMENT</span></div>
+          <div class="er-row"><span class="er-col"><span class="fk">FK</span>actor_user_id / actor_email</span><span class="er-type">→ users(id) ON DELETE SET NULL</span></div>
+          <div class="er-row"><span class="er-col">action</span><span class="er-type">VARCHAR(80) (AuditAction)</span></div>
+          <div class="er-row"><span class="er-col">entity_type / entity_id</span><span class="er-type">VARCHAR(60) / BIGINT NULL</span></div>
+          <div class="er-row"><span class="er-col">details / created_at</span><span class="er-type">VARCHAR(1000) / TIMESTAMP</span></div>
+        </div>
       </div>
     </div>
 
@@ -1252,6 +1396,7 @@
           <button class="btn" data-file-filter="p3">Phase 3</button>
           <button class="btn" data-file-filter="p4">Phase 4</button>
           <button class="btn" data-file-filter="p5">Phase 5</button>
+          <button class="btn" data-file-filter="p6">Phase 6</button>
         </div>
       </div>
 
@@ -1975,6 +2120,123 @@
   });
   resetSep();
 
+  // ==================== PHASE 6A: POLISH PIPELINE ====================
+  createFlowPlayer({
+    svgId: "svg-p6", packetId: "p6-packet", dotsId: "p6-dots", playId: "p6-play", prevId: "p6-prev", nextId: "p6-next",
+    narratorId: "p6-narrator", stepLabelId: "p6-step-label", titleId: "p6-title", bodyId: "p6-body", filesId: "p6-files",
+    scenarioAttr: "data-p6-scenario",
+    scenarios: {
+      audit: [
+        { pos: [97, 24], nodes: ["p6-n-src"], edges: [], title: "1. Domain Service commits business mutation", body: "EmployeeService, LeaveBalanceService, LeaveRequestService, OnboardingService, SeparationService, and PasswordService invoke AuditService inside their workflow.", files: ["EmployeeService.java", "SeparationService.java"] },
+        { pos: [340, 24], nodes: ["p6-n-svc"], edges: ["p6-e1"], title: "2. AuditService resolves actor safely", body: "Reads CustomUserDetails (userId + email) from SecurityContextHolder, falls back to SYSTEM when unauthenticated, and truncates long details to 1000 chars.", files: ["AuditService.java", "AuditAction.java"] },
+        { pos: [597, 24], nodes: ["p6-n-db"], edges: ["p6-e2"], tone: "success", title: "3. Saved in Flyway V6 audit_log & browsable by HR", body: "Persisted with actor_user_id ON DELETE SET NULL. HR filters paginated history at /ui/hr/audit-logs and GET /api/hr/audit-logs.", files: ["V6__create_audit_log_table.sql", "HrAuditPageController.java", "HrAuditRestController.java"] }
+      ],
+      login: [
+        { pos: [97, 24], nodes: ["p6-n-src"], edges: [], title: "1. Spring Security fires Login Success / Failure event", body: "Form login fires InteractiveAuthenticationSuccessEvent (so stateless HTTP Basic calls don't spam login logs) or AbstractAuthenticationFailureEvent.", files: ["AuthAuditListener.java"] },
+        { pos: [340, 24], nodes: ["p6-n-svc"], edges: ["p6-e1"], title: "2. AuthAuditListener records LOGIN_SUCCESS / LOGIN_FAILURE", body: "Captures userId on success or attempted principal email + failure message on bad credentials.", files: ["AuthAuditListener.java", "AuditService.java"] },
+        { pos: [597, 24], nodes: ["p6-n-db"], edges: ["p6-e2"], tone: "success", title: "3. Visible immediately in HR Audit Trail", body: "HR can filter action=LOGIN_FAILURE or LOGIN_SUCCESS from /ui/hr/audit-logs.", files: ["audit-logs.html", "AuditLogRepository.java"] }
+      ],
+      mail: [
+        { pos: [97, 24], nodes: ["p6-n-src", "p6-n-db"], edges: ["p6-e1", "p6-e2"], title: "1. Welcome / Leave / Onboarding / Separation hook fires", body: "Triggered after employee creation, onboarding completion, leave approval/rejection, and separation decisions.", files: ["NotificationService.java"] },
+        { pos: [860, 24], nodes: ["p6-n-mail"], edges: ["p6-e3"], tone: "warn", title: "2. EmailNotificationService checks app.mail.enabled", body: "When false (default), logs [MAIL DISABLED] and skips SMTP. Welcome emails never contain raw temporary passwords.", files: ["EmailNotificationService.java", "application.yaml"] },
+        { pos: [860, 160], nodes: ["p6-n-safe"], edges: ["p6-e5"], tone: "success", title: "3. MailException caught — DB transaction never rolls back", body: "If SMTP is unreachable when enabled, EmailNotificationService catches MailException and logs the error so HR actions still commit.", files: ["EmailNotificationService.java", "EmailNotificationServiceTest.java"] }
+      ],
+      dash: [
+        { pos: [597, 160], nodes: ["p6-n-db", "p6-n-dash"], edges: ["p6-e4"], tone: "success", title: "Role-Based Dashboards summarize live state", body: "HR lands on /ui/hr/dashboard (headcount by status, pending leaves, open separations, upcoming holidays, last 10 audit rows). Employees land on /ui/me/dashboard (balances, pending leaves, onboarding progress, separation status, holidays).", files: ["DashboardService.java", "HrDashboardPageController.java", "EmployeePortalController.java"] }
+      ]
+    }
+  });
+
+  // ==================== PHASE 6B: INTERACTIVE AUDIT & MAIL SIMULATOR ====================
+  let p6MailEnabled = false;
+  let p6SmtpHealthy = true;
+  let p6AuditRows = [];
+  let p6IdSeq = 1;
+
+  function addP6MailLog(cls, msg) {
+    const box = document.getElementById("p6-mail-log");
+    const div = document.createElement("div");
+    div.className = "sm-entry " + cls;
+    div.textContent = msg;
+    box.prepend(div);
+  }
+
+  function renderP6AuditRows() {
+    const filter = document.getElementById("p6-filter-action").value;
+    const box = document.getElementById("p6-audit-log");
+    const visible = filter === "ALL" ? p6AuditRows : p6AuditRows.filter(r => r.action === filter);
+    if (visible.length === 0) {
+      box.innerHTML = `<div class="sm-entry info">No audit rows match "${filter}". Click an event button above!</div>`;
+      return;
+    }
+    box.innerHTML = visible.map(r =>
+      `<div class="sm-entry ${r.tone}">#${r.id} [${r.action}] ${r.entity} — actor=${r.actor} | ${r.details}</div>`
+    ).join("");
+  }
+
+  function dispatchSimulatedMail(to, subject) {
+    if (!p6MailEnabled) {
+      addP6MailLog("info", `[MAIL DISABLED] Skipping email to=${to} subject="${subject}"`);
+      return;
+    }
+    if (!p6SmtpHealthy) {
+      addP6MailLog("err", `MailSendException caught for ${to} ("${subject}") — logged safely, DB commit preserved!`);
+      return;
+    }
+    addP6MailLog("ok", `✓ Sent SimpleMailMessage to=${to} subject="${subject}" (no raw passwords leaked)`);
+  }
+
+  function resetP6Sim() {
+    p6AuditRows = [];
+    p6IdSeq = 1;
+    document.getElementById("p6-mail-log").innerHTML = "";
+    addP6MailLog("info", "app.mail.enabled=" + p6MailEnabled + ", SMTP=" + (p6SmtpHealthy ? "Healthy" : "Down") + ". Trigger a lifecycle action above!");
+    renderP6AuditRows();
+  }
+
+  document.getElementById("p6-mail-off").addEventListener("click", () => {
+    p6MailEnabled = false;
+    document.getElementById("p6-mail-off").classList.add("selected");
+    document.getElementById("p6-mail-on").classList.remove("selected");
+    addP6MailLog("info", "Config updated: app.mail.enabled = false");
+  });
+  document.getElementById("p6-mail-on").addEventListener("click", () => {
+    p6MailEnabled = true;
+    document.getElementById("p6-mail-on").classList.add("selected");
+    document.getElementById("p6-mail-off").classList.remove("selected");
+    addP6MailLog("ok", "Config updated: app.mail.enabled = true");
+  });
+  document.getElementById("p6-smtp-toggle").addEventListener("click", (e) => {
+    p6SmtpHealthy = !p6SmtpHealthy;
+    e.target.textContent = p6SmtpHealthy ? "SMTP: Healthy" : "SMTP: Down (Throws MailException)";
+    e.target.classList.toggle("selected", !p6SmtpHealthy);
+  });
+  document.getElementById("p6-filter-action").addEventListener("change", renderP6AuditRows);
+  document.getElementById("p6-sim-reset").addEventListener("click", resetP6Sim);
+
+  document.querySelectorAll("[data-p6-event]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const ev = btn.getAttribute("data-p6-event");
+      if (ev === "emp_create") {
+        p6AuditRows.unshift({ id: p6IdSeq++, action: "EMPLOYEE_CREATED", entity: "EMPLOYEE #18", actor: "hr@company.com", details: "Created Aarav Sharma (ONBOARDING)", tone: "ok" });
+        dispatchSimulatedMail("aarav@company.com", "Welcome to the HR Portal");
+      } else if (ev === "leave_approve") {
+        p6AuditRows.unshift({ id: p6IdSeq++, action: "LEAVE_APPROVED", entity: "LEAVE_REQUEST #42", actor: "hr@company.com", details: "Approved 2 day(s) Annual Leave", tone: "ok" });
+        dispatchSimulatedMail("aarav@company.com", "Leave Request APPROVED (Annual Leave)");
+      } else if (ev === "onboard_done") {
+        p6AuditRows.unshift({ id: p6IdSeq++, action: "ONBOARDING_COMPLETED", entity: "EMPLOYEE #18", actor: "hr@company.com", details: "All 4 tasks verified -> ACTIVE", tone: "ok" });
+        dispatchSimulatedMail("aarav@company.com", "Onboarding Complete - Welcome Aboard!");
+      } else if (ev === "sep_done") {
+        p6AuditRows.unshift({ id: p6IdSeq++, action: "SEPARATION_COMPLETED", entity: "SEPARATION_REQUEST #9", actor: "hr@company.com", details: "EXITED, account disabled, 1 pending leave cancelled", tone: "ok" });
+        dispatchSimulatedMail("aarav@company.com", "Separation Request Update: COMPLETED");
+      } else if (ev === "login_fail") {
+        p6AuditRows.unshift({ id: p6IdSeq++, action: "LOGIN_FAILURE", entity: "USER_ACCOUNT", actor: "aarav@company.com", details: "Bad credentials (AuthAuditListener)", tone: "err" });
+      }
+      renderP6AuditRows();
+    });
+  });
+  resetP6Sim();
+
   // ==================== FILE MAP ====================
   const files = [
     { name: "V1__create_employee_table.sql", phase: "p0", desc: "Flyway migration creating the clean 'employee' table with BigDecimal salary, status enum column, manager self-FK, exit_date, and timestamps." },
@@ -2001,15 +2263,19 @@
     { name: "V5__create_offboarding_tables.sql", phase: "p5", desc: "Flyway V5 creating separation_request, exit_task_template (with 4 starter templates), and exit_task tables." },
     { name: "SeparationStatus & Entities (SeparationRequest, ExitTask*)", phase: "p5", desc: "State machine SUBMITTED → ACCEPTED → IN_CLEARANCE → COMPLETED (plus REJECTED/WITHDRAWN) and JPA entities." },
     { name: "ExitTemplateService & SeparationService", phase: "p5", desc: "Manages resignation submission, withdrawal (reverting NOTICE_PERIOD → ACTIVE), HR accept/reject, exit checklist, and atomic exit (disables login, expires sessions, cancels pending leaves)." },
-    { name: "HrSeparation* & MeSeparation* Controllers + UI Pages", phase: "p5", desc: "HR queue/detail/templates (/ui/hr/separations/**), Employee resignation & clearance (/ui/me/separation), and /api/hr/** + /api/me/separations/** APIs." }
+    { name: "HrSeparation* & MeSeparation* Controllers + UI Pages", phase: "p5", desc: "HR queue/detail/templates (/ui/hr/separations/**), Employee resignation & clearance (/ui/me/separation), and /api/hr/** + /api/me/separations/** APIs." },
+    { name: "V6__create_audit_log_table.sql", phase: "p6", desc: "Flyway V6 creating audit_log with ON DELETE SET NULL FK to users and indexes on created_at, entity, and action." },
+    { name: "AuditService & AuthAuditListener", phase: "p6", desc: "Persists audit trail events from lifecycle services and Spring Security login success/failure listeners; provides paginated HR filter queries." },
+    { name: "EmailNotificationService", phase: "p6", desc: "Optional Spring Mail notifications gated by app.mail.enabled (false by default), omitting raw passwords and swallowing MailException safely." },
+    { name: "DashboardService & HR/Me Dashboard + Audit UI/APIs", phase: "p6", desc: "Role-based summaries at /ui/hr/dashboard, /ui/me/dashboard, /ui/hr/audit-logs, and /api/hr/dashboard, /api/me/dashboard, /api/hr/audit-logs." }
   ];
 
   function renderFiles(filter) {
     const list = document.getElementById("file-list");
     const filtered = filter === "all" ? files : files.filter(f => f.phase === filter);
     list.innerHTML = filtered.map(f => {
-      const label = f.phase === "p0" ? "Phase 0" : f.phase === "p1" ? "Phase 1" : f.phase === "p2" ? "Phase 2" : f.phase === "p3" ? "Phase 3" : f.phase === "p4" ? "Phase 4" : "Phase 5";
-      const cls = f.phase === "p0" ? "b-p0" : f.phase === "p1" ? "b-p1" : f.phase === "p2" ? "b-p2" : f.phase === "p3" ? "b-p3" : f.phase === "p4" ? "b-p4" : "b-p5";
+      const label = f.phase === "p0" ? "Phase 0" : f.phase === "p1" ? "Phase 1" : f.phase === "p2" ? "Phase 2" : f.phase === "p3" ? "Phase 3" : f.phase === "p4" ? "Phase 4" : f.phase === "p5" ? "Phase 5" : "Phase 6";
+      const cls = f.phase === "p0" ? "b-p0" : f.phase === "p1" ? "b-p1" : f.phase === "p2" ? "b-p2" : f.phase === "p3" ? "b-p3" : f.phase === "p4" ? "b-p4" : f.phase === "p5" ? "b-p5" : "b-p6";
       return `<div class="file-item">
         <div class="file-top"><span class="file-name">${f.name}</span><span class="badge ${cls}">${label}</span></div>
         <div class="file-desc">${f.desc}</div>

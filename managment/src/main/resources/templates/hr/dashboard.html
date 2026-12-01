@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Dashboard - HR Portal</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <div class="header">
+        <div class="title-group">
+            <h1>HR Overview Dashboard</h1>
+            <p>Live workforce metrics, pending approvals, upcoming holidays, and recent audit activity</p>
+        </div>
+        <div class="actions-cell">
+            <a class="btn btn-primary btn-sm" th:href="@{/ui/hr/employees/new}">+ Add Employee</a>
+            <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/leaves}">Review Leaves</a>
+            <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/separations}">Offboarding Queue</a>
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Employees</div>
+            <div class="kpi-value" th:text="${summary.totalEmployees()}">0</div>
+            <div class="kpi-sub">All retained records</div>
+        </div>
+        <div class="kpi-card kpi-card-success">
+            <div class="kpi-label">Active</div>
+            <div class="kpi-value" th:text="${summary.activeEmployees()}">0</div>
+            <div class="kpi-sub">Cleared onboarding</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Onboarding</div>
+            <div class="kpi-value" th:text="${summary.onboardingEmployees()}">0</div>
+            <div class="kpi-sub"><a th:href="@{/ui/hr/onboarding}">View checklists</a></div>
+        </div>
+        <div class="kpi-card kpi-card-warn">
+            <div class="kpi-label">Notice Period</div>
+            <div class="kpi-value" th:text="${summary.noticePeriodEmployees()}">0</div>
+            <div class="kpi-sub">In exit clearance</div>
+        </div>
+        <div class="kpi-card kpi-card-muted">
+            <div class="kpi-label">Exited</div>
+            <div class="kpi-value" th:text="${summary.exitedEmployees()}">0</div>
+            <div class="kpi-sub">Read-only history</div>
+        </div>
+        <div class="kpi-card kpi-card-warn">
+            <div class="kpi-label">Pending Leaves</div>
+            <div class="kpi-value" th:text="${summary.pendingLeaveRequests()}">0</div>
+            <div class="kpi-sub"><a th:href="@{/ui/hr/leaves}">Open queue</a></div>
+        </div>
+        <div class="kpi-card kpi-card-warn">
+            <div class="kpi-label">Open Separations</div>
+            <div class="kpi-value" th:text="${summary.openSeparations()}">0</div>
+            <div class="kpi-sub"><a th:href="@{/ui/hr/separations}">Process exits</a></div>
+        </div>
+    </div>
+
+    <div class="split-grid">
+        <div class="section-card">
+            <div class="section-header">
+                <h2>Upcoming Holidays</h2>
+                <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/holidays}">Manage Calendar</a>
+            </div>
+            <div th:if="${#lists.isEmpty(summary.upcomingHolidays())}" class="empty-state">
+                No upcoming holidays scheduled.
+            </div>
+            <div th:if="${!#lists.isEmpty(summary.upcomingHolidays())}" class="table-responsive">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Holiday</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="hol : ${summary.upcomingHolidays()}">
+                        <td th:text="${hol.holidayDate()}">2026-12-25</td>
+                        <td th:text="${hol.name()}">Christmas</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-header">
+                <h2>Recent Audit Activity</h2>
+                <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/audit-logs}">View Full Audit Log</a>
+            </div>
+            <div th:if="${#lists.isEmpty(summary.recentAuditLogs())}" class="empty-state">
+                No audit events recorded yet.
+            </div>
+            <div th:if="${!#lists.isEmpty(summary.recentAuditLogs())}" class="table-responsive">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>When</th>
+                        <th>Actor</th>
+                        <th>Action</th>
+                        <th>Details</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${summary.recentAuditLogs()}">
+                        <td th:text="${#temporals.format(entry.createdAt(), 'yyyy-MM-dd HH:mm')}">2026-12-01 10:00</td>
+                        <td th:text="${entry.actorEmail()}">hr@company.com</td>
+                        <td><span class="badge badge-audit" th:text="${entry.actionLabel()}">Action</span></td>
+                        <td th:text="${entry.details()}">Details</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,5 +1,6 @@
 package employee.managment.leave;
 
+import employee.managment.audit.AuditService;
 import employee.managment.auth.CurrentUserService;
 import employee.managment.common.exception.InvalidStateException;
 import employee.managment.employee.Employee;
@@ -29,13 +30,14 @@ class LeaveBalanceServiceTest {
     @Mock private EmployeeRepository employeeRepository;
     @Mock private LeaveTypeRepository leaveTypeRepository;
     @Mock private CurrentUserService currentUserService;
+    @Mock private AuditService auditService;
 
     private LeaveBalanceService service;
 
     @BeforeEach
     void setUp() {
         service = new LeaveBalanceService(
-                leaveBalanceRepository, employeeRepository, leaveTypeRepository, currentUserService
+                leaveBalanceRepository, employeeRepository, leaveTypeRepository, currentUserService, auditService
         );
     }
 

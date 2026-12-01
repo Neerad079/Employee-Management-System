@@ -1,5 +1,6 @@
 package employee.managment.onboarding;
 
+import employee.managment.audit.AuditService;
 import employee.managment.auth.CurrentUserService;
 import employee.managment.auth.CustomUserDetails;
 import employee.managment.auth.Role;
@@ -11,6 +12,7 @@ import employee.managment.common.exception.InvalidStateException;
 import employee.managment.employee.Employee;
 import employee.managment.employee.EmployeeRepository;
 import employee.managment.employee.EmployeeStatus;
+import employee.managment.notification.NotificationService;
 import employee.managment.onboarding.dto.OnboardingTaskResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,13 +40,16 @@ class OnboardingServiceTest {
     @Mock private EmployeeRepository employeeRepository;
     @Mock private UserAccountRepository userAccountRepository;
     @Mock private CurrentUserService currentUserService;
+    @Mock private AuditService auditService;
+    @Mock private NotificationService notificationService;
 
     private OnboardingService onboardingService;
 
     @BeforeEach
     void setUp() {
         onboardingService = new OnboardingService(
-                templateRepository, taskRepository, employeeRepository, userAccountRepository, currentUserService
+                templateRepository, taskRepository, employeeRepository, userAccountRepository,
+                currentUserService, auditService, notificationService
         );
     }
 
@@ -155,6 +160,9 @@ class OnboardingServiceTest {
         ArgumentCaptor<Employee> empCaptor = ArgumentCaptor.forClass(Employee.class);
         verify(employeeRepository).save(empCaptor.capture());
         assertThat(empCaptor.getValue().getStatus()).isEqualTo(EmployeeStatus.ACTIVE);
+        verify(auditService).record(eq(employee.managment.audit.AuditAction.ONBOARDING_COMPLETED),
+                eq("EMPLOYEE"), eq(10L), anyString());
+        verify(notificationService).sendOnboardingCompletedEmail(emp.getEmail(), emp.getFullName());
     }
 
     @Test

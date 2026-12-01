@@ -1,5 +1,6 @@
 package employee.managment.leave;
 
+import employee.managment.audit.AuditService;
 import employee.managment.auth.CurrentUserService;
 import employee.managment.auth.CustomUserDetails;
 import employee.managment.auth.Role;
@@ -12,6 +13,7 @@ import employee.managment.employee.EmployeeRepository;
 import employee.managment.employee.EmployeeStatus;
 import employee.managment.leave.dto.ApplyLeaveRequest;
 import employee.managment.leave.dto.LeaveRequestResponse;
+import employee.managment.notification.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,6 +45,8 @@ class LeaveRequestServiceTest {
     @Mock private UserAccountRepository userAccountRepository;
     @Mock private WorkingDaysCalculator workingDaysCalculator;
     @Mock private CurrentUserService currentUserService;
+    @Mock private AuditService auditService;
+    @Mock private NotificationService notificationService;
 
     private LeaveRequestService service;
 
@@ -54,7 +58,7 @@ class LeaveRequestServiceTest {
         service = new LeaveRequestService(
                 leaveRequestRepository, leaveBalanceRepository, leaveTypeRepository,
                 employeeRepository, userAccountRepository, workingDaysCalculator,
-                currentUserService, fixedClock
+                currentUserService, auditService, notificationService, fixedClock
         );
     }
 

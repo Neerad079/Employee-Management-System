@@ -53,7 +53,7 @@ public class AuthPageController {
                 .anyMatch(Role.HR.asAuthority()::equals);
 
         if (isHr) {
-            return "redirect:/ui/hr/employees";
+            return "redirect:/ui/hr/dashboard";
         }
         return "redirect:/ui/me/dashboard";
     }

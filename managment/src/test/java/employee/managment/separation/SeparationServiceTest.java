@@ -1,5 +1,6 @@
 package employee.managment.separation;
 
+import employee.managment.audit.AuditService;
 import employee.managment.auth.CurrentUserService;
 import employee.managment.auth.CustomUserDetails;
 import employee.managment.auth.Role;
@@ -13,6 +14,7 @@ import employee.managment.employee.Employee;
 import employee.managment.employee.EmployeeRepository;
 import employee.managment.employee.EmployeeStatus;
 import employee.managment.leave.LeaveRequestService;
+import employee.managment.notification.NotificationService;
 import employee.managment.separation.dto.AcceptSeparationRequest;
 import employee.managment.separation.dto.ExitTaskResponse;
 import employee.managment.separation.dto.SeparationDetailResponse;
@@ -51,6 +53,8 @@ class SeparationServiceTest {
     @Mock private CurrentUserService currentUserService;
     @Mock private UserProvisioningService userProvisioningService;
     @Mock private LeaveRequestService leaveRequestService;
+    @Mock private AuditService auditService;
+    @Mock private NotificationService notificationService;
 
     private SeparationService service;
 
@@ -61,7 +65,8 @@ class SeparationServiceTest {
         service = new SeparationService(
                 separationRepository, exitTemplateRepository, exitTaskRepository,
                 employeeRepository, userAccountRepository, currentUserService,
-                userProvisioningService, leaveRequestService, fixedClock
+                userProvisioningService, leaveRequestService, auditService,
+                notificationService, fixedClock
         );
     }
 

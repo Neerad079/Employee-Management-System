@@ -11,6 +11,9 @@
             <div class="nav-links">
                 <a sec:authorize="hasRole('HR')"
                    class="nav-link"
+                   th:href="@{/ui/hr/dashboard}">Dashboard</a>
+                <a sec:authorize="hasRole('HR')"
+                   class="nav-link"
                    th:href="@{/ui/hr/employees}">Employees</a>
                 <a sec:authorize="hasRole('HR')"
                    class="nav-link"
@@ -27,6 +30,9 @@
                 <a sec:authorize="hasRole('HR')"
                    class="nav-link"
                    th:href="@{/ui/hr/separations}">Offboarding</a>
+                <a sec:authorize="hasRole('HR')"
+                   class="nav-link"
+                   th:href="@{/ui/hr/audit-logs}">Audit Log</a>
 
                 <a sec:authorize="hasRole('EMPLOYEE')"
                    class="nav-link"

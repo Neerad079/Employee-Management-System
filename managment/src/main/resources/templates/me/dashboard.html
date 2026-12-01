@@ -53,6 +53,71 @@
             <p>Submit or withdraw a resignation request and complete your exit clearance checklist.</p>
         </a>
     </div>
+
+    <div th:if="${summary != null}" style="margin-top: 24px;">
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Pending Leaves</div>
+                <div class="kpi-value" th:text="${summary.pendingLeaveRequests()}">0</div>
+                <div class="kpi-sub"><a th:href="@{/ui/me/leaves}">View leave requests</a></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Onboarding Progress</div>
+                <div class="kpi-value" th:text="${summary.onboardingVerifiedTasks()} + ' / ' + ${summary.onboardingTotalTasks()}">0 / 0</div>
+                <div class="kpi-sub">Tasks verified by HR</div>
+            </div>
+            <div class="kpi-card" th:classappend="${summary.hasOpenSeparation()} ? 'kpi-card-warn' : 'kpi-card-success'">
+                <div class="kpi-label">Separation Status</div>
+                <div class="kpi-value" style="font-size: 1.2rem;"
+                     th:text="${summary.hasOpenSeparation() ? summary.openSeparationStatus().displayName : 'None'}">None</div>
+                <div class="kpi-sub"><a th:href="@{/ui/me/separation}">Resignation portal</a></div>
+            </div>
+        </div>
+
+        <div class="split-grid">
+            <div class="section-card">
+                <div class="section-header">
+                    <h3>My Leave Balances (Current Year)</h3>
+                    <a class="btn btn-secondary btn-sm" th:href="@{/ui/me/leaves}">Apply Leave</a>
+                </div>
+                <div th:if="${#lists.isEmpty(summary.leaveBalances())}" class="empty-state">
+                    No leave balances allocated for this year yet.
+                </div>
+                <div th:if="${!#lists.isEmpty(summary.leaveBalances())}" class="info-grid">
+                    <div class="balance-card" th:each="bal : ${summary.leaveBalances()}">
+                        <div class="balance-type" th:text="${bal.leaveTypeName()}">Annual Leave</div>
+                        <div class="balance-remaining" th:text="${bal.remaining()}">12</div>
+                        <div class="balance-meta" th:text="'Used ' + ${bal.used()} + ' of ' + ${bal.allocated()} + ' days'">Used 0 of 12 days</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-header">
+                    <h3>Upcoming Holidays</h3>
+                </div>
+                <div th:if="${#lists.isEmpty(summary.upcomingHolidays())}" class="empty-state">
+                    No upcoming holidays scheduled.
+                </div>
+                <div th:if="${!#lists.isEmpty(summary.upcomingHolidays())}" class="table-responsive">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Holiday</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="hol : ${summary.upcomingHolidays()}">
+                            <td th:text="${hol.holidayDate()}">2026-12-25</td>
+                            <td th:text="${hol.name()}">Christmas</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 </body>

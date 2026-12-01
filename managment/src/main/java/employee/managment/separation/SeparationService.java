@@ -1,5 +1,7 @@
 package employee.managment.separation;
 
+import employee.managment.audit.AuditAction;
+import employee.managment.audit.AuditService;
 import employee.managment.auth.CurrentUserService;
 import employee.managment.auth.CustomUserDetails;
 import employee.managment.auth.UserAccount;
@@ -13,6 +15,7 @@ import employee.managment.employee.Employee;
 import employee.managment.employee.EmployeeRepository;
 import employee.managment.employee.EmployeeStatus;
 import employee.managment.leave.LeaveRequestService;
+import employee.managment.notification.NotificationService;
 import employee.managment.separation.dto.AcceptSeparationRequest;
 import employee.managment.separation.dto.ExitTaskResponse;
 import employee.managment.separation.dto.SeparationDetailResponse;
@@ -50,6 +53,8 @@ public class SeparationService {
     private final CurrentUserService currentUserService;
     private final UserProvisioningService userProvisioningService;
     private final LeaveRequestService leaveRequestService;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
     private final Clock clock;
 
     @Autowired
@@ -61,10 +66,13 @@ public class SeparationService {
             UserAccountRepository userAccountRepository,
             CurrentUserService currentUserService,
             UserProvisioningService userProvisioningService,
-            LeaveRequestService leaveRequestService) {
+            LeaveRequestService leaveRequestService,
+            AuditService auditService,
+            NotificationService notificationService) {
         this(separationRepository, exitTemplateRepository, exitTaskRepository,
                 employeeRepository, userAccountRepository, currentUserService,
-                userProvisioningService, leaveRequestService, Clock.systemDefaultZone());
+                userProvisioningService, leaveRequestService, auditService,
+                notificationService, Clock.systemDefaultZone());
     }
 
     SeparationService(
@@ -76,6 +84,8 @@ public class SeparationService {
             CurrentUserService currentUserService,
             UserProvisioningService userProvisioningService,
             LeaveRequestService leaveRequestService,
+            AuditService auditService,
+            NotificationService notificationService,
             Clock clock) {
         this.separationRepository = separationRepository;
         this.exitTemplateRepository = exitTemplateRepository;
@@ -85,6 +95,8 @@ public class SeparationService {
         this.currentUserService = currentUserService;
         this.userProvisioningService = userProvisioningService;
         this.leaveRequestService = leaveRequestService;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
         this.clock = clock;
     }
 
@@ -118,6 +130,14 @@ public class SeparationService {
                 .requestedLastDay(request.requestedLastDay())
                 .status(SeparationStatus.SUBMITTED)
                 .build());
+
+        auditService.record(
+                AuditAction.SEPARATION_SUBMITTED,
+                "SEPARATION_REQUEST",
+                saved.getId(),
+                "Separation submitted by " + employee.getEmail()
+                        + " (requested last day: " + saved.getRequestedLastDay() + ")"
+        );
 
         return SeparationMapper.toSeparationResponse(saved);
     }
@@ -168,6 +188,13 @@ public class SeparationService {
             employee.setStatus(EmployeeStatus.ACTIVE);
             employeeRepository.save(employee);
         }
+
+        auditService.record(
+                AuditAction.SEPARATION_WITHDRAWN,
+                "SEPARATION_REQUEST",
+                saved.getId(),
+                "Separation withdrawn by " + employee.getEmail() + " (status restored to ACTIVE if in notice period)"
+        );
 
         return SeparationMapper.toSeparationResponse(saved);
     }
@@ -267,6 +294,21 @@ public class SeparationService {
             exitTaskRepository.saveAll(exitTasks);
         }
 
+        auditService.record(
+                AuditAction.SEPARATION_ACCEPTED,
+                "SEPARATION_REQUEST",
+                saved.getId(),
+                "Separation accepted for " + employee.getEmail()
+                        + " (approved last day: " + saved.getApprovedLastDay() + ")"
+        );
+        notificationService.sendSeparationStatusEmail(
+                employee.getEmail(),
+                employee.getFullName(),
+                SeparationStatus.ACCEPTED,
+                saved.getApprovedLastDay(),
+                saved.getHrComment()
+        );
+
         return buildDetailResponse(saved);
     }
 
@@ -291,7 +333,23 @@ public class SeparationService {
         separation.setHrComment(hrComment.trim());
         separation.setDecidedAt(LocalDateTime.now(clock));
 
-        return SeparationMapper.toSeparationResponse(separationRepository.save(separation));
+        SeparationRequest saved = separationRepository.save(separation);
+        Employee employee = saved.getEmployee();
+        auditService.record(
+                AuditAction.SEPARATION_REJECTED,
+                "SEPARATION_REQUEST",
+                saved.getId(),
+                "Separation rejected for " + employee.getEmail() + ": " + saved.getHrComment()
+        );
+        notificationService.sendSeparationStatusEmail(
+                employee.getEmail(),
+                employee.getFullName(),
+                SeparationStatus.REJECTED,
+                null,
+                saved.getHrComment()
+        );
+
+        return SeparationMapper.toSeparationResponse(saved);
     }
 
     @Transactional
@@ -396,7 +454,23 @@ public class SeparationService {
         employeeRepository.save(employee);
 
         userProvisioningService.disableAccountForEmployee(employee.getEmployeeId());
-        leaveRequestService.cancelAllPendingRequestsForEmployee(employee.getEmployeeId());
+        int cancelledLeaves = leaveRequestService.cancelAllPendingRequestsForEmployee(employee.getEmployeeId());
+
+        auditService.record(
+                AuditAction.SEPARATION_COMPLETED,
+                "SEPARATION_REQUEST",
+                savedSeparation.getId(),
+                "Completed offboarding for " + employee.getEmail()
+                        + " (exitDate=" + effectiveExitDate
+                        + ", accountDisabled=true, cancelledPendingLeaves=" + cancelledLeaves + ")"
+        );
+        notificationService.sendSeparationStatusEmail(
+                employee.getEmail(),
+                employee.getFullName(),
+                SeparationStatus.COMPLETED,
+                effectiveExitDate,
+                savedSeparation.getHrComment()
+        );
 
         return buildDetailResponse(savedSeparation);
     }

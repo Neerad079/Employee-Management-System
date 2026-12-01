@@ -1,5 +1,7 @@
 package employee.managment.leave;
 
+import employee.managment.audit.AuditAction;
+import employee.managment.audit.AuditService;
 import employee.managment.auth.CurrentUserService;
 import employee.managment.common.exception.InvalidStateException;
 import employee.managment.common.exception.ResourceNotFoundException;
@@ -25,16 +27,19 @@ public class LeaveBalanceService {
     private final EmployeeRepository employeeRepository;
     private final LeaveTypeRepository leaveTypeRepository;
     private final CurrentUserService currentUserService;
+    private final AuditService auditService;
 
     public LeaveBalanceService(
             LeaveBalanceRepository leaveBalanceRepository,
             EmployeeRepository employeeRepository,
             LeaveTypeRepository leaveTypeRepository,
-            CurrentUserService currentUserService) {
+            CurrentUserService currentUserService,
+            AuditService auditService) {
         this.leaveBalanceRepository = leaveBalanceRepository;
         this.employeeRepository = employeeRepository;
         this.leaveTypeRepository = leaveTypeRepository;
         this.currentUserService = currentUserService;
+        this.auditService = auditService;
     }
 
     @PreAuthorize("hasRole('HR')")
@@ -90,6 +95,13 @@ public class LeaveBalanceService {
 
         balance.setAllocated(request.allocated());
         LeaveBalance saved = leaveBalanceRepository.save(balance);
+        auditService.record(
+                AuditAction.LEAVE_BALANCE_UPDATED,
+                "LEAVE_BALANCE",
+                saved.getId(),
+                "Set " + leaveType.getName() + " allocation for " + employee.getEmail()
+                        + " (" + request.year() + ") to " + request.allocated() + " days"
+        );
         return LeaveMapper.toLeaveBalanceResponse(saved);
     }
 
@@ -122,6 +134,14 @@ public class LeaveBalanceService {
             LeaveBalance saved = leaveBalanceRepository.save(balance);
             results.add(LeaveMapper.toLeaveBalanceResponse(saved));
         }
+
+        auditService.record(
+                AuditAction.LEAVE_BALANCE_BULK_GRANTED,
+                "LEAVE_BALANCE",
+                leaveType.getId(),
+                "Granted +" + request.days() + " " + leaveType.getName()
+                        + " days for year " + request.year() + " to " + results.size() + " ACTIVE employee(s)"
+        );
 
         return results;
     }
