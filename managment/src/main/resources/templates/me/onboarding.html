@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Onboarding Tasks - HR Portal</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <div class="header">
+        <div class="title-group">
+            <h1>My Onboarding Checklist</h1>
+            <p>Complete your assigned tasks below. Once HR verifies every task, your employment status automatically becomes Active.</p>
+        </div>
+        <a class="btn btn-secondary btn-sm" th:href="@{/ui/me/dashboard}">Back to Portal</a>
+    </div>
+
+    <div class="lifecycle-panel" th:if="${!#lists.isEmpty(tasks)}">
+        <div class="lifecycle-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h3>Onboarding Completion</h3>
+                <p th:text="${verifiedCount + ' of ' + #lists.size(tasks) + ' tasks verified by HR'}"></p>
+            </div>
+            <strong th:text="${progressPercent + '%'}" style="font-size: 1.1rem; color: #0f172a;">0%</strong>
+        </div>
+        <div class="progress-bar-wrap" style="height: 10px;">
+            <div class="progress-bar-fill" th:style="'width:' + ${progressPercent} + '%'"></div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Task</th>
+                    <th>Owner</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="task : ${tasks}">
+                    <td>
+                        <div style="font-weight: 600;" th:text="${task.title}"></div>
+                        <div th:if="${task.description != null}"
+                             style="font-size: 0.78rem; color: #64748b;"
+                             th:text="${task.description}"></div>
+                    </td>
+                    <td>
+                        <span th:text="${task.owner.displayName}"
+                              th:class="${task.owner.name() == 'EMPLOYEE' ? 'badge badge-onboarding' : 'badge badge-exited'}">
+                        </span>
+                    </td>
+                    <td th:text="${task.dueDate}"></td>
+                    <td>
+                        <span th:text="${task.status.displayName}"
+                              th:class="${task.status.name() == 'VERIFIED' ? 'badge badge-active'
+                                         : (task.status.name() == 'DONE' ? 'badge badge-notice'
+                                         : 'badge badge-exited')}">
+                        </span>
+                    </td>
+                    <td>
+                        <form th:if="${task.owner.name() == 'EMPLOYEE' and task.status.name() == 'PENDING'}"
+                              th:action="@{/ui/me/onboarding/tasks/{id}/complete(id=${task.id})}"
+                              method="post"
+                              style="display: inline;">
+                            <button type="submit" class="btn btn-primary btn-sm">Mark Done</button>
+                        </form>
+                        <span th:if="${task.owner.name() == 'HR' and task.status.name() == 'PENDING'}"
+                              style="font-size: 0.78rem; color: #64748b;">Handled by HR</span>
+                        <span th:if="${task.status.name() == 'DONE'}"
+                              style="font-size: 0.78rem; color: #b45309;">Awaiting HR verification</span>
+                        <span th:if="${task.status.name() == 'VERIFIED'}"
+                              style="font-size: 0.78rem; color: #15803d; font-weight: 600;">Verified</span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${#lists.isEmpty(tasks)}" class="empty-state">
+        <p>No onboarding tasks are assigned to you.</p>
+    </div>
+</div>
+
+</body>
+</html>
