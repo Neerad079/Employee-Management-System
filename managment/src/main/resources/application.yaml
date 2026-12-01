@@ -50,9 +50,13 @@ spring:
 
 # Application-specific settings (override secrets with env vars outside local dev)
 app:
+  # Product branding shown in every page title, the sidebar and the login screen
+  brand:
+    name: ${APP_BRAND_NAME:Orbit}
+    tagline: ${APP_BRAND_TAGLINE:Employee Lifecycle Portal}
   mail:
     enabled: ${APP_MAIL_ENABLED:false}
-    from: ${APP_MAIL_FROM:no-reply@hrportal.local}
+    from: ${APP_MAIL_FROM:no-reply@orbit.local}
   seed:
     hr:
       enabled: ${SEED_HR_ENABLED:true}

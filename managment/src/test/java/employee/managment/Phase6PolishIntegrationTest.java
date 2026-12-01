@@ -289,7 +289,7 @@ class Phase6PolishIntegrationTest {
         mockMvc.perform(get("/ui/hr/dashboard")
                         .with(httpBasic("hr@company.com", "HrPass@123")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("HR Overview Dashboard")))
+                .andExpect(content().string(containsString("People Team Overview")))
                 .andExpect(content().string(containsString("Company Founder Day")));
 
         // 7. Verify Employee Dashboard API and UI

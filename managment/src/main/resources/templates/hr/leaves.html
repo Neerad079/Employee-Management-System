@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Leave Requests Queue - HR Portal</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title th:text="|Leave Requests Queue · ${brandName}|">Leave Requests Queue</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
 </head>
 <body>
 
@@ -53,10 +53,10 @@
                     <td th:text="'#' + ${req.id}"></td>
                     <td>
                         <div style="font-weight: 600;" th:text="${req.employeeName}"></div>
-                        <div style="font-size: 0.76rem; color: #64748b;" th:text="${req.department}"></div>
+                        <div style="font-size: 0.76rem; color: var(--muted);" th:text="${req.department}"></div>
                     </td>
                     <td th:text="${req.leaveTypeName}"></td>
-                    <td th:text="${req.startDate + ' → ' + req.endDate}"></td>
+                    <td th:text="${req.startDate + ' to ' + req.endDate}"></td>
                     <td><strong th:text="${req.days}"></strong></td>
                     <td style="max-width: 220px;" th:text="${req.reason}"></td>
                     <td>
@@ -69,7 +69,7 @@
                     </td>
                     <td style="max-width: 200px;">
                         <span th:if="${req.reviewerComment != null}" th:text="${req.reviewerComment}"></span>
-                        <span th:if="${req.reviewerComment == null}" style="color: #94a3b8;">-</span>
+                        <span th:if="${req.reviewerComment == null}" style="color: var(--muted);">-</span>
                     </td>
                     <td>
                         <div class="actions-cell" th:if="${req.status.name() == 'PENDING'}">
@@ -82,7 +82,7 @@
                                     th:attr="data-id=${req.id},data-emp=${req.employeeName},data-days=${req.days},data-type=${req.leaveTypeName}"
                                     onclick="openDecisionModal(this, 'reject')">Reject</button>
                         </div>
-                        <span th:if="${req.status.name() != 'PENDING'}" style="font-size: 0.78rem; color: #64748b;">
+                        <span th:if="${req.status.name() != 'PENDING'}" style="font-size: 0.78rem; color: var(--muted);">
                             Final
                         </span>
                     </td>
@@ -141,7 +141,7 @@
 
         form.action = "/ui/hr/leaves/" + id + "/" + action;
         commentInput.value = "";
-        summary.textContent = emp + " · " + type + " · " + days + " working day(s)";
+        summary.textContent = emp + ", " + type + ", " + days + " working day(s)";
 
         if (action === "reject") {
             title.textContent = "Reject Leave Request #" + id;

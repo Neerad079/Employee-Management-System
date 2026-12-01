@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Offboarding &amp; Separation Requests - HR Portal</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title th:text="|Offboarding &amp; Separation Requests · ${brandName}|">Offboarding &amp; Separation Requests</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
 </head>
 <body>
 
@@ -59,8 +59,8 @@
                     <td th:text="'#' + ${item.id}"></td>
                     <td>
                         <div style="font-weight: 600;" th:text="${item.employeeName}"></div>
-                        <div style="font-size: 0.76rem; color: #64748b;"
-                             th:text="${item.employeeCode + ' · ' + item.department}"></div>
+                        <div style="font-size: 0.76rem; color: var(--muted);"
+                             th:text="${'#' + item.employeeCode + ', ' + item.department}"></div>
                     </td>
                     <td>
                         <span th:text="${item.employeeStatus.displayName}"

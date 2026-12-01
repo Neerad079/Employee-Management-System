@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="|My Timesheet · ${brandName}|">My Timesheet</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="page" th:with="isCurrent=${sheet.weekStart().equals(currentWeekStart)}, atLatest=${!sheet.nextWeek().isBefore(currentWeekStart.plusWeeks(1))}">
+    <div th:if="${successMessage}" class="alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" role="alert" th:text="${errorMessage}"></div>
+
+    <header class="page-bar">
+        <div>
+            <h1>Timesheet</h1>
+            <p class="page-sub">Log the hours you worked each day, then submit the week for approval.</p>
+        </div>
+        <nav class="week-nav" aria-label="Choose week">
+            <a class="btn btn-ghost" th:href="@{/ui/me/timesheet(week=${sheet.previousWeek()})}" aria-label="Previous week">
+                <i class="ph ph-caret-left" aria-hidden="true"></i>
+            </a>
+            <span class="week-label"
+                  th:text="|${#temporals.format(sheet.weekStart(), 'd MMM')} to ${#temporals.format(sheet.weekEnd(), 'd MMM yyyy')}|">30 Nov to 6 Dec 2026</span>
+            <a class="btn btn-ghost" th:href="@{/ui/me/timesheet(week=${sheet.nextWeek()})}" aria-label="Next week"
+               th:classappend="${atLatest} ? 'is-disabled'" th:attr="aria-disabled=${atLatest} ? 'true' : null, tabindex=${atLatest} ? '-1' : null">
+                <i class="ph ph-caret-right" aria-hidden="true"></i>
+            </a>
+            <a th:if="${!isCurrent}" class="btn btn-ghost" th:href="@{/ui/me/timesheet}">This week</a>
+        </nav>
+    </header>
+
+    <!-- Workflow state -->
+    <section class="status-banner">
+        <div class="status-left">
+            <span th:replace="~{fragments/timecard :: stamp(${sheet.status()}, ${sheet.persisted()})}"></span>
+            <div class="status-text" th:switch="${sheet.status().name()}">
+                <th:block th:case="'SUBMITTED'">
+                    <strong>Waiting for People team approval</strong>
+                    <span th:text="|Sent ${#temporals.format(sheet.submittedAt(), 'd MMM, HH:mm')}. Entries are locked while it's reviewed.|">Sent</span>
+                </th:block>
+                <th:block th:case="'APPROVED'">
+                    <strong th:text="|Approved by ${sheet.reviewedByEmail()}|">Approved</strong>
+                    <span th:text="${sheet.reviewerComment() != null} ? |“${sheet.reviewerComment()}”| : |Approved on ${#temporals.format(sheet.reviewedAt(), 'd MMM yyyy')}.|">note</span>
+                </th:block>
+                <th:block th:case="'REJECTED'">
+                    <strong>Returned for changes</strong>
+                    <span th:text="|${sheet.reviewedByEmail()}: “${sheet.reviewerComment()}” Fix the entries below and submit again.|">Returned</span>
+                </th:block>
+                <th:block th:case="*">
+                    <strong th:text="${sheet.persisted()} ? 'Draft, not submitted yet' : 'Nothing logged this week'">Draft</strong>
+                    <span>Add your hours below, then submit the week.</span>
+                </th:block>
+            </div>
+        </div>
+        <form th:if="${sheet.editable()}" th:action="@{/ui/me/timesheet/submit}" method="post"
+              onsubmit="return confirm('Submit this week for approval? You can only edit it again if it is returned.');">
+            <input type="hidden" name="week" th:value="${sheet.weekStart()}">
+            <button type="submit" class="btn btn-primary" th:disabled="${!sheet.canSubmit()}"
+                    th:text="${sheet.status().name() == 'REJECTED'} ? 'Resubmit week' : 'Submit week'">Submit week</button>
+        </form>
+    </section>
+
+    <div th:replace="~{fragments/timecard :: card(${sheet})}"></div>
+
+    <p class="ts-summary">
+        <span class="ts-stat"><span class="v" th:text="${sheet.totals().monetizedText()}">0</span><span class="l">h monetized</span></span>
+        <span class="ts-stat"><span class="v" th:text="${sheet.totals().nonMonetizedText()}">0</span><span class="l">h non-monetized</span></span>
+        <span class="ts-stat"><span class="v" th:text="${sheet.totals().onSiteText()}">0</span><span class="l">h on-site</span></span>
+        <span class="ts-stat"><span class="v" th:text="${sheet.totals().wfhText()}">0</span><span class="l">h from home</span></span>
+    </p>
+
+    <!-- Log time -->
+    <section class="panel" style="margin-bottom: 18px;" th:if="${sheet.editable()}">
+        <div class="section-header">
+            <h2>Log time</h2>
+            <span class="sub">Quarter-hour steps, up to 24 h a day, today or earlier</span>
+        </div>
+        <form th:action="@{/ui/me/timesheet/entries}" th:object="${entryForm}" method="post" class="entry-form">
+            <div class="form-group">
+                <label for="workDate">Date</label>
+                <input type="date" id="workDate" th:field="*{workDate}"
+                       th:attr="min=${sheet.weekStart()},max=${sheet.weekEnd().isAfter(today) ? today : sheet.weekEnd()}" required>
+                <p class="error-msg" th:if="${#fields.hasErrors('workDate')}" th:errors="*{workDate}"></p>
+            </div>
+            <div class="form-group">
+                <label for="projectId">Project</label>
+                <select id="projectId" th:field="*{projectId}" required>
+                    <option value="">Choose a project</option>
+                    <option th:each="proj : ${projects}" th:value="${proj.id()}" th:text="|${proj.code()}: ${proj.name()}|"
+                            th:attr="data-billing=${proj.defaultBillingType().name()}">INT-BENCH: Internal</option>
+                </select>
+                <p class="error-msg" th:if="${#fields.hasErrors('projectId')}" th:errors="*{projectId}"></p>
+            </div>
+            <div class="form-group">
+                <label for="hours">Hours</label>
+                <input type="number" id="hours" th:field="*{hours}" min="0.25" max="24" step="0.25" placeholder="8" required>
+                <p class="error-msg" th:if="${#fields.hasErrors('hours')}" th:errors="*{hours}"></p>
+            </div>
+            <fieldset class="form-group" style="border:0">
+                <legend class="visually-hidden">Where you worked</legend>
+                <label aria-hidden="true">Where</label>
+                <div class="segmented">
+                    <th:block th:each="loc : ${workLocations}">
+                        <input type="radio" name="workLocation" th:id="|loc-${loc.name()}|" th:value="${loc.name()}"
+                               th:checked="${entryForm.workLocation == loc}">
+                        <label th:for="|loc-${loc.name()}|" th:text="${loc.name() == 'WFH'} ? 'From home' : ${loc.displayName}">On-site</label>
+                    </th:block>
+                </div>
+            </fieldset>
+            <fieldset class="form-group" style="border:0">
+                <legend class="visually-hidden">Billing</legend>
+                <label aria-hidden="true">Billing</label>
+                <div class="segmented">
+                    <th:block th:each="bt : ${billingTypes}">
+                        <input type="radio" name="billingType" th:id="|bt-${bt.name()}|" th:value="${bt.name()}"
+                               th:checked="${entryForm.billingType == bt}">
+                        <label th:for="|bt-${bt.name()}|" th:text="${bt.displayName}">Monetized</label>
+                    </th:block>
+                </div>
+            </fieldset>
+            <div class="form-group full">
+                <label for="description">What did you work on? <span class="muted" style="font-weight:400">Optional</span></label>
+                <input type="text" id="description" th:field="*{description}" maxlength="300"
+                       placeholder="For example: built the leave approval API, sprint planning">
+                <p class="error-msg" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
+            </div>
+            <div class="full" style="display:flex; justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary"><i class="ph ph-plus" aria-hidden="true"></i>Add entry</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Entries -->
+    <section class="panel panel-flush">
+        <div class="section-header">
+            <h2>Entries</h2>
+            <span class="sub" th:text="${sheet.entries().size() == 1} ? '1 line' : |${sheet.entries().size()} lines|">0 lines</span>
+        </div>
+        <p th:if="${sheet.entries().isEmpty()}" class="empty-state">
+            <i class="ph ph-clock" aria-hidden="true"></i>
+            No hours logged for this week yet.
+        </p>
+        <div class="table-responsive" th:if="${!sheet.entries().isEmpty()}">
+            <table>
+                <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Project</th>
+                    <th scope="col" class="num">Hours</th>
+                    <th scope="col">Where</th>
+                    <th scope="col">Billing</th>
+                    <th scope="col">Notes</th>
+                    <th scope="col" th:if="${sheet.editable()}"><span class="visually-hidden">Actions</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="e : ${sheet.entries()}">
+                    <td class="tabular" th:text="${#temporals.format(e.workDate(), 'EEE d MMM')}">Mon 30 Nov</td>
+                    <td><strong th:text="${e.projectCode()}">INT-BENCH</strong><span class="cell-sub" th:text="${e.projectName()}">Internal</span></td>
+                    <td class="num"><strong th:text="${e.hoursText()}">8</strong></td>
+                    <td th:text="${e.workLocation().name() == 'WFH'} ? 'From home' : 'On-site'">On-site</td>
+                    <td><span th:class="${e.billingType().name() == 'MONETIZED'} ? 'badge badge-money' : 'badge badge-exited'"
+                              th:text="${e.billingType().displayName}">Monetized</span></td>
+                    <td style="max-width: 320px;" th:text="${e.description() != null ? e.description() : ''}"></td>
+                    <td th:if="${sheet.editable()}" style="text-align:right">
+                        <form th:action="@{/ui/me/timesheet/entries/{id}/delete(id=${e.id()})}" method="post">
+                            <input type="hidden" name="week" th:value="${sheet.weekStart()}">
+                            <button type="submit" class="btn btn-ghost btn-sm"
+                                    th:attr="aria-label=|Remove ${e.hoursText()} hours on ${e.projectCode()} for ${e.workDate()}|">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script>
+    // Pre-select monetized / non-monetized from the project's default when the project changes
+    (function () {
+        var select = document.getElementById('projectId');
+        if (!select) return;
+        select.addEventListener('change', function () {
+            var opt = select.options[select.selectedIndex];
+            var billing = opt && opt.getAttribute('data-billing');
+            var radio = billing && document.getElementById('bt-' + billing);
+            if (radio) radio.checked = true;
+        });
+    })();
+</script>
+
+</body>
+</html>

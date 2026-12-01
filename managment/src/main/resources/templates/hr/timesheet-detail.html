@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="|Timesheet review · ${brandName}|">Timesheet review</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="page">
+    <div th:if="${successMessage}" class="alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" role="alert" th:text="${errorMessage}"></div>
+
+    <a class="back-link" th:href="@{/ui/hr/timesheets(week=${sheet.weekStart()})}">
+        <i class="ph ph-caret-left" aria-hidden="true"></i>All timesheets for this week
+    </a>
+
+    <header class="page-bar">
+        <div>
+            <h1 th:text="${sheet.employeeName()}">Aarav Sharma</h1>
+            <p class="page-sub"
+               th:text="|Employee #${sheet.employeeCode()}, week of ${#temporals.format(sheet.weekStart(), 'd MMM')} to ${#temporals.format(sheet.weekEnd(), 'd MMM yyyy')}|">Week</p>
+        </div>
+        <span th:replace="~{fragments/timecard :: stamp(${sheet.status()}, ${sheet.persisted()})}"></span>
+    </header>
+
+    <div th:replace="~{fragments/timecard :: card(${sheet})}"></div>
+
+    <p class="ts-summary">
+        <span class="ts-stat"><span class="v" th:text="${sheet.totals().monetizedText()}">0</span><span class="l">h monetized</span></span>
+        <span class="ts-stat"><span class="v" th:text="${sheet.totals().nonMonetizedText()}">0</span><span class="l">h non-monetized</span></span>
+        <span class="ts-stat"><span class="v" th:text="${sheet.totals().onSiteText()}">0</span><span class="l">h on-site</span></span>
+        <span class="ts-stat"><span class="v" th:text="${sheet.totals().wfhText()}">0</span><span class="l">h from home</span></span>
+    </p>
+
+    <div class="grid-2-1">
+        <section class="panel panel-flush">
+            <div class="section-header">
+                <h2>Entries</h2>
+                <span class="sub" th:text="${sheet.entries().size() == 1} ? '1 line' : |${sheet.entries().size()} lines|"></span>
+            </div>
+            <p th:if="${sheet.entries().isEmpty()}" class="empty-state">No entries in this week.</p>
+            <div class="table-responsive" th:if="${!sheet.entries().isEmpty()}">
+                <table>
+                    <thead>
+                    <tr><th scope="col">Date</th><th scope="col">Project</th><th scope="col" class="num">Hours</th><th scope="col">Where</th><th scope="col">Billing</th><th scope="col">Notes</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="e : ${sheet.entries()}">
+                        <td class="tabular" th:text="${#temporals.format(e.workDate(), 'EEE d MMM')}">Mon 30 Nov</td>
+                        <td><strong th:text="${e.projectCode()}">P</strong><span class="cell-sub" th:text="${e.projectName()}">Name</span></td>
+                        <td class="num"><strong th:text="${e.hoursText()}">8</strong></td>
+                        <td th:text="${e.workLocation().name() == 'WFH'} ? 'From home' : 'On-site'">On-site</td>
+                        <td><span th:class="${e.billingType().name() == 'MONETIZED'} ? 'badge badge-money' : 'badge badge-exited'"
+                                  th:text="${e.billingType().displayName}">Monetized</span></td>
+                        <td th:text="${e.description() != null ? e.description() : ''}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <aside class="stack">
+            <section class="panel" th:if="${sheet.status().name() == 'SUBMITTED'}">
+                <div class="section-header"><h2>Decision</h2></div>
+                <p class="helper-msg" style="margin-bottom:14px"
+                   th:text="|Submitted ${#temporals.format(sheet.submittedAt(), 'd MMM yyyy, HH:mm')}|">Submitted</p>
+                <form th:action="@{/ui/hr/timesheets/{id}/approve(id=${sheet.timesheetId()})}" method="post" class="form-stack">
+                    <div class="form-group">
+                        <label for="approveComment">Note to the employee <span class="muted" style="font-weight:400">Optional</span></label>
+                        <input type="text" id="approveComment" name="comment" maxlength="500">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Approve hours</button>
+                </form>
+                <form th:action="@{/ui/hr/timesheets/{id}/reject(id=${sheet.timesheetId()})}" method="post" class="form-stack"
+                      style="margin-top:18px; padding-top:18px; border-top:1px solid var(--rule)">
+                    <div class="form-group">
+                        <label for="rejectComment">Reason for returning</label>
+                        <textarea id="rejectComment" name="comment" rows="3" maxlength="500" required
+                                  placeholder="For example: Tuesday is missing the client call"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger btn-block">Return for changes</button>
+                </form>
+            </section>
+
+            <section class="panel" th:if="${sheet.reviewedAt() != null}">
+                <div class="section-header"><h2>Review history</h2></div>
+                <dl class="dl-grid">
+                    <div><dt>Reviewed by</dt><dd th:text="${sheet.reviewedByEmail()}">hr@company.com</dd></div>
+                    <div><dt>On</dt><dd th:text="${#temporals.format(sheet.reviewedAt(), 'd MMM yyyy, HH:mm')}">date</dd></div>
+                    <div th:if="${sheet.reviewerComment() != null}" style="grid-column:1/-1"><dt>Comment</dt><dd th:text="${sheet.reviewerComment()}">comment</dd></div>
+                </dl>
+            </section>
+
+            <section class="panel" th:if="${sheet.status().name() == 'DRAFT' or sheet.status().name() == 'REJECTED'}">
+                <p class="helper-msg">The employee hasn't submitted this week yet. You can review it once they do.</p>
+            </section>
+        </aside>
+    </div>
+</main>
+
+</body>
+</html>

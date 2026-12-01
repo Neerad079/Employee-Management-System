@@ -7,6 +7,7 @@ import employee.managment.common.exception.ResourceNotFoundException;
 import employee.managment.employee.dto.CreatedEmployeeResponse;
 import employee.managment.employee.dto.EmployeeForm;
 import employee.managment.employee.dto.EmployeeResponse;
+import employee.managment.timesheet.TimesheetService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -14,21 +15,49 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.YearMonth;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
 @Controller
 @RequestMapping("/ui/hr/employees")
 public class HrEmployeePageController {
 
     private final EmployeeService employeeService;
+    private final TimesheetService timesheetService;
 
-    public HrEmployeePageController(EmployeeService employeeService) {
+    public HrEmployeePageController(EmployeeService employeeService, TimesheetService timesheetService) {
         this.employeeService = employeeService;
+        this.timesheetService = timesheetService;
     }
 
+    /**
+     * Slim directory: name + lifecycle status only. Full details live on the profile page.
+     * Status chips filter the (already keyword-searched) list and show per-status counts.
+     */
     @GetMapping
     public String listEmployees(
             @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "status", required = false) EmployeeStatus status,
             Model model) {
-        model.addAttribute("employees", employeeService.searchEmployees(keyword));
+        List<EmployeeResponse> matches = employeeService.searchEmployees(keyword);
+
+        Map<EmployeeStatus, Long> statusCounts = new EnumMap<>(EmployeeStatus.class);
+        for (EmployeeStatus s : EmployeeStatus.values()) {
+            statusCounts.put(s, 0L);
+        }
+        matches.forEach(e -> statusCounts.merge(e.status(), 1L, Long::sum));
+
+        List<EmployeeResponse> visible = status == null
+                ? matches
+                : matches.stream().filter(e -> e.status() == status).toList();
+
+        model.addAttribute("employees", visible);
+        model.addAttribute("totalCount", matches.size());
+        model.addAttribute("statusCounts", statusCounts);
+        model.addAttribute("statuses", EmployeeStatus.values());
+        model.addAttribute("selectedStatus", status);
         model.addAttribute("keyword", keyword != null ? keyword : "");
         return "employees/list";
     }
@@ -79,6 +108,9 @@ public class HrEmployeePageController {
         model.addAttribute("employee", employee);
         model.addAttribute("accountSummary", employeeService.getEmployeeAccountSummary(id).orElse(null));
         model.addAttribute("allowedNextStatuses", employee.status().allowedNextStatuses());
+        YearMonth thisMonth = YearMonth.from(timesheetService.today());
+        model.addAttribute("hoursThisMonth", timesheetService.getEmployeeMonthSummary(id, thisMonth));
+        model.addAttribute("hoursLastMonth", timesheetService.getEmployeeMonthSummary(id, thisMonth.minusMonths(1)));
         return "employees/view";
     }
 

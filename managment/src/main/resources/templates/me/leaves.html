@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Leaves - HR Portal</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title th:text="|My Leaves · ${brandName}|">My Leaves</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
 </head>
 <body>
 
@@ -32,7 +32,7 @@
         <div class="balance-card" th:each="b : ${balances}">
             <div class="balance-type" th:text="${b.leaveTypeName}">Leave Type</div>
             <div class="balance-remaining" th:text="${b.remaining}">0</div>
-            <div class="balance-meta" th:text="'Remaining · Allocated: ' + ${b.allocated} + ' · Used: ' + ${b.used}"></div>
+            <div class="balance-meta" th:text="'Remaining of ' + ${b.allocated} + ' allocated, ' + ${b.used} + ' used'"></div>
         </div>
     </div>
     <div th:if="${#lists.isEmpty(balances)}" class="alert-info">
@@ -131,7 +131,7 @@
                 <tr th:each="req : ${requests}">
                     <td th:text="'#' + ${req.id}"></td>
                     <td th:text="${req.leaveTypeName}"></td>
-                    <td th:text="${req.startDate + ' → ' + req.endDate}"></td>
+                    <td th:text="${req.startDate + ' to ' + req.endDate}"></td>
                     <td><strong th:text="${req.days}"></strong></td>
                     <td style="max-width: 220px;" th:text="${req.reason}"></td>
                     <td>
@@ -151,7 +151,7 @@
                               onsubmit="return confirm('Cancel this pending leave request?');">
                             <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
                         </form>
-                        <span th:if="${req.status.name() != 'PENDING'}" style="font-size: 0.78rem; color: #64748b;">-</span>
+                        <span th:if="${req.status.name() != 'PENDING'}" style="font-size: 0.78rem; color: var(--muted);">-</span>
                     </td>
                 </tr>
             </tbody>

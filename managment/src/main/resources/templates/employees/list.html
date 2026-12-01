@@ -3,100 +3,85 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Employee Directory - HR Portal</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title th:text="|Employee Directory · ${brandName}|">Employee Directory</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
 </head>
 <body>
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<div class="container">
-    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
-    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+<main class="page page-narrow">
+    <div th:if="${successMessage}" class="alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" role="alert" th:text="${errorMessage}"></div>
 
-    <div class="header">
-        <div class="title-group">
+    <header class="page-bar">
+        <div>
             <h1>Employee Directory</h1>
-            <p>Manage employee records across their lifecycle</p>
+            <p class="page-sub">Select a person to see their details, hours and actions.</p>
         </div>
-        <a class="btn btn-primary" th:href="@{/ui/hr/employees/new}">+ Add Employee</a>
-    </div>
+        <a class="btn btn-primary" th:href="@{/ui/hr/employees/new}"><i class="ph ph-user-plus" aria-hidden="true"></i>Add employee</a>
+    </header>
 
-    <form class="search-bar" th:action="@{/ui/hr/employees}" method="get">
-        <input type="text"
-               name="keyword"
-               th:value="${keyword}"
-               placeholder="Search by name, email, department, or designation...">
+    <form class="search-bar" th:action="@{/ui/hr/employees}" method="get" role="search">
+        <div class="search-input">
+            <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" name="keyword" th:value="${keyword}" aria-label="Search employees"
+                   placeholder="Search name, email, department or role">
+        </div>
+        <input type="hidden" name="status" th:if="${selectedStatus != null}" th:value="${selectedStatus.name()}">
         <button type="submit" class="btn btn-secondary">Search</button>
-        <a th:if="${keyword != null and !keyword.isEmpty()}"
-           class="btn btn-secondary"
-           th:href="@{/ui/hr/employees}">Clear</a>
+        <a th:if="${!keyword.isEmpty()}" class="btn btn-ghost" th:href="@{/ui/hr/employees(status=${selectedStatus})}">Clear</a>
     </form>
 
-    <div class="table-responsive">
-        <table>
-            <thead>
-                <tr>
-                    <th>Actions</th>
-                    <th>Code</th>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Phone</th>
-                    <th>Department</th>
-                    <th>Designation</th>
-                    <th>Salary</th>
-                    <th>Joining Date</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="emp : ${employees}">
-                    <td>
-                        <div class="actions-cell">
-                            <a class="btn btn-secondary btn-sm"
-                               th:href="@{/ui/hr/employees/{id}(id=${emp.employeeId})}">View</a>
-                            <a th:if="${emp.status.name() != 'EXITED'}"
-                               class="btn btn-secondary btn-sm"
-                               th:href="@{/ui/hr/employees/{id}/edit(id=${emp.employeeId})}">Edit</a>
-                            <form th:if="${emp.status.name() != 'EXITED'}"
-                                  th:action="@{/ui/hr/employees/{id}/deactivate(id=${emp.employeeId})}"
-                                  method="post"
-                                  style="display: inline;"
-                                  onsubmit="return confirm('Mark this employee as Exited? Their historical record will be kept read-only.');">
-                                <button type="submit" class="btn btn-danger btn-sm">Deactivate</button>
-                            </form>
-                        </div>
-                    </td>
-                    <td th:text="${emp.employeeCode}"></td>
-                    <td th:text="${emp.fullName()}"></td>
-                    <td th:text="${emp.email}"></td>
-                    <td th:text="${emp.phoneNo}"></td>
-                    <td th:text="${emp.department}"></td>
-                    <td th:text="${emp.designation}"></td>
-                    <td th:text="${#numbers.formatDecimal(emp.salary, 1, 'COMMA', 2, 'POINT')}"></td>
-                    <td th:text="${emp.joiningDate}"></td>
-                    <td>
-                        <span th:text="${emp.status.displayName}"
-                              th:class="${emp.status.name() == 'ACTIVE' ? 'badge badge-active'
-                                         : (emp.status.name() == 'ONBOARDING' ? 'badge badge-onboarding'
-                                         : (emp.status.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
-                                         : 'badge badge-exited'))}">
-                        </span>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+    <nav class="chip-row" aria-label="Filter by status">
+        <a class="chip" th:classappend="${selectedStatus == null} ? 'active'"
+           th:attr="aria-current=${selectedStatus == null} ? 'true' : null"
+           th:href="@{/ui/hr/employees(keyword=${keyword.isEmpty() ? null : keyword})}">
+            Everyone <span class="chip-count" th:text="${totalCount}">0</span>
+        </a>
+        <a class="chip" th:each="st : ${statuses}"
+           th:classappend="${selectedStatus == st} ? 'active'"
+           th:attr="aria-current=${selectedStatus == st} ? 'true' : null"
+           th:href="@{/ui/hr/employees(status=${st.name()}, keyword=${keyword.isEmpty() ? null : keyword})}">
+            <span th:text="${st.displayName}">Active</span>
+            <span class="chip-count" th:text="${statusCounts.get(st)}">0</span>
+        </a>
+    </nav>
 
-    <div th:if="${#lists.isEmpty(employees)}" class="empty-state">
-        <p th:if="${keyword != null and !keyword.isEmpty()}">
-            No employees matched "<strong th:text="${keyword}"></strong>".
-        </p>
-        <p th:if="${keyword == null or keyword.isEmpty()}">
-            No employees found. Click <strong>+ Add Employee</strong> to create your first record.
-        </p>
-    </div>
-</div>
+    <section class="panel panel-flush">
+        <div class="directory-head" th:if="${!#lists.isEmpty(employees)}" aria-hidden="true">
+            <span>Name</span>
+            <span>Status</span>
+        </div>
+        <ul class="directory-list" th:if="${!#lists.isEmpty(employees)}">
+            <li th:each="emp : ${employees}">
+                <a class="directory-row" th:href="@{/ui/hr/employees/{id}(id=${emp.employeeId})}">
+                    <span class="avatar avatar-sm" aria-hidden="true"
+                          th:text="${#strings.substring(emp.firstName, 0, 1) + (emp.lastName != null and !emp.lastName.isBlank() ? #strings.substring(emp.lastName, 0, 1) : '')}">AS</span>
+                    <span class="directory-name" th:text="${emp.fullName()}">Aarav Sharma</span>
+                    <span th:text="${emp.status.displayName}"
+                          th:class="${emp.status.name() == 'ACTIVE' ? 'badge badge-active'
+                                     : (emp.status.name() == 'ONBOARDING' ? 'badge badge-onboarding'
+                                     : (emp.status.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
+                                     : 'badge badge-exited'))}">Active</span>
+                    <i class="ph ph-caret-right row-chevron" aria-hidden="true"></i>
+                </a>
+            </li>
+        </ul>
+
+        <div th:if="${#lists.isEmpty(employees)}" class="empty-state">
+            <i class="ph ph-users" aria-hidden="true"></i>
+            <p th:if="${!keyword.isEmpty()}">
+                Nobody matches "<strong th:text="${keyword}"></strong>"<span th:if="${selectedStatus != null}" th:text="| in ${selectedStatus.displayName}|"></span>. Try a shorter search.
+            </p>
+            <p th:if="${keyword.isEmpty() and selectedStatus != null}"
+               th:text="|No one is in ${selectedStatus.displayName} right now.|">No one.</p>
+            <p th:if="${keyword.isEmpty() and selectedStatus == null}">
+                No employees yet. Use <strong>Add employee</strong> to create the first record.
+            </p>
+        </div>
+    </section>
+</main>
 
 </body>
 </html>

@@ -220,7 +220,7 @@ public class HrLeavePageController {
             RedirectAttributes redirectAttributes) {
         int selectedYear = form.getYear() != null ? form.getYear() : LocalDate.now().getYear();
         if (result.hasErrors()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Please provide valid employee, leave type, year, and allocated days.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Balance not saved. " + describeErrors(result));
             return "redirect:/ui/hr/leave-types?year=" + selectedYear;
         }
 
@@ -240,7 +240,7 @@ public class HrLeavePageController {
             RedirectAttributes redirectAttributes) {
         int selectedYear = form.getYear() != null ? form.getYear() : LocalDate.now().getYear();
         if (result.hasErrors()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Please select a leave type, year, and at least 1 day to grant.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Nothing granted. " + describeErrors(result));
             return "redirect:/ui/hr/leave-types?year=" + selectedYear;
         }
 
@@ -314,5 +314,14 @@ public class HrLeavePageController {
         } catch (IllegalArgumentException ex) {
             return LeaveStatus.PENDING;
         }
+    }
+
+    /** Turns field errors into one readable sentence for a flash message, e.g. "Allocated days can't be negative." */
+    private static String describeErrors(BindingResult result) {
+        return result.getFieldErrors().stream()
+                .map(error -> error.getDefaultMessage() != null ? error.getDefaultMessage() : error.getField() + " is invalid")
+                .distinct()
+                .map(message -> message.endsWith(".") ? message : message + ".")
+                .collect(java.util.stream.Collectors.joining(" "));
     }
 }

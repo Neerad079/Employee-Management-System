@@ -12,7 +12,7 @@
 	<artifactId>managment</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>employee-management</name>
-	<description>HR Portal and Employee Lifecycle Management System</description>
+	<description>Orbit - Employee Lifecycle Portal (onboarding to offboarding) for HR and employees</description>
 
 	<properties>
 		<java.version>21</java.version>

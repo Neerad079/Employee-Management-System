@@ -4,65 +4,175 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 
-<nav th:fragment="navbar" class="navbar" sec:authorize="isAuthenticated()">
-    <div class="navbar-inner">
-        <div class="navbar-left">
-            <a class="navbar-brand" th:href="@{/dashboard}">HR Portal</a>
-            <div class="nav-links">
-                <a sec:authorize="hasRole('HR')"
-                   class="nav-link"
-                   th:href="@{/ui/hr/dashboard}">Dashboard</a>
-                <a sec:authorize="hasRole('HR')"
-                   class="nav-link"
-                   th:href="@{/ui/hr/employees}">Employees</a>
-                <a sec:authorize="hasRole('HR')"
-                   class="nav-link"
-                   th:href="@{/ui/hr/leaves}">Leave Queue</a>
-                <a sec:authorize="hasRole('HR')"
-                   class="nav-link"
-                   th:href="@{/ui/hr/holidays}">Holidays</a>
-                <a sec:authorize="hasRole('HR')"
-                   class="nav-link"
-                   th:href="@{/ui/hr/leave-types}">Leave Types &amp; Balances</a>
-                <a sec:authorize="hasRole('HR')"
-                   class="nav-link"
-                   th:href="@{/ui/hr/onboarding}">Onboarding</a>
-                <a sec:authorize="hasRole('HR')"
-                   class="nav-link"
-                   th:href="@{/ui/hr/separations}">Offboarding</a>
-                <a sec:authorize="hasRole('HR')"
-                   class="nav-link"
-                   th:href="@{/ui/hr/audit-logs}">Audit Log</a>
+<!-- Brand mark: a filled planet with one satellite on its orbit. Single geometric mark, theme-aware. -->
+<svg th:fragment="brandMark" class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <circle cx="16" cy="16" r="14.5" stroke="currentColor" stroke-width="2"/>
+    <circle cx="16" cy="16" r="6.5" fill="currentColor"/>
+    <circle cx="26.2" cy="7.8" r="3.6" fill="var(--stamp)" stroke="var(--ground)" stroke-width="1.5"/>
+</svg>
 
-                <a sec:authorize="hasRole('EMPLOYEE')"
-                   class="nav-link"
-                   th:href="@{/ui/me/dashboard}">My Portal</a>
-                <a sec:authorize="hasRole('EMPLOYEE')"
-                   class="nav-link"
-                   th:href="@{/ui/me/profile}">My Profile</a>
-                <a sec:authorize="hasRole('EMPLOYEE')"
-                   class="nav-link"
-                   th:href="@{/ui/me/leaves}">My Leaves</a>
-                <a sec:authorize="hasRole('EMPLOYEE')"
-                   class="nav-link"
-                   th:href="@{/ui/me/onboarding}">My Onboarding</a>
-                <a sec:authorize="hasRole('EMPLOYEE')"
-                   class="nav-link"
-                   th:href="@{/ui/me/separation}">Resignation</a>
+<!-- Theme toggle button (behaviour in /js/orbit.js) -->
+<button th:fragment="themeToggle" type="button" class="btn btn-secondary btn-icon btn-sm theme-btn" data-theme-toggle
+        aria-label="Change theme">
+    <i class="ph ph-circle-half" aria-hidden="true"></i>
+</button>
+
+<!--
+  App shell. Kept under the "navbar" fragment name so every page that does
+  th:replace="~{fragments/navbar :: navbar}" gets the sidebar.
+-->
+<div th:fragment="navbar" class="app-nav" sec:authorize="isAuthenticated()"
+     th:with="p=${currentPath != null ? currentPath : ''}, brand=${brandName != null ? brandName : 'Orbit'}, tagline=${brandTagline != null ? brandTagline : 'Employee Lifecycle Portal'}">
+
+    <header class="mobile-bar">
+        <a class="sidebar-brand" th:href="@{/dashboard}">
+            <svg th:replace="~{fragments/navbar :: brandMark}"></svg>
+            <span class="brand-text"><strong th:text="${brand}">Orbit</strong></span>
+        </a>
+        <button type="button" class="btn btn-secondary btn-icon" data-nav-open aria-label="Open navigation"
+                aria-controls="appSidebar" aria-expanded="false">
+            <i class="ph ph-list" aria-hidden="true"></i>
+        </button>
+    </header>
+    <div class="sidebar-scrim" data-nav-close></div>
+
+    <aside class="app-sidebar" id="appSidebar" aria-label="Main navigation">
+        <a class="sidebar-brand" th:href="@{/dashboard}">
+            <svg th:replace="~{fragments/navbar :: brandMark}"></svg>
+            <span class="brand-text">
+                <strong th:text="${brand}">Orbit</strong>
+                <span th:text="${tagline}">Employee Lifecycle Portal</span>
+            </span>
+        </a>
+
+        <nav class="sidebar-scroll">
+            <!-- People team (HR) -->
+            <th:block sec:authorize="hasRole('HR')">
+                <a class="side-link" th:href="@{/ui/hr/dashboard}"
+                   th:classappend="${#strings.startsWith(p, '/ui/hr/dashboard')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/hr/dashboard')} ? 'page' : null">
+                    <i class="ph ph-squares-four" aria-hidden="true"></i>Overview
+                </a>
+
+                <div class="nav-section">People</div>
+                <a class="side-link" th:href="@{/ui/hr/employees}"
+                   th:classappend="${#strings.startsWith(p, '/ui/hr/employees')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/hr/employees')} ? 'page' : null">
+                    <i class="ph ph-users" aria-hidden="true"></i>Employee directory
+                </a>
+                <a class="side-link" th:href="@{/ui/hr/onboarding}"
+                   th:with="on=${#strings.startsWith(p, '/ui/hr/onboarding') and !#strings.startsWith(p, '/ui/hr/onboarding/templates')}"
+                   th:classappend="${on} ? 'active'" th:attr="aria-current=${on} ? 'page' : null">
+                    <i class="ph ph-user-plus" aria-hidden="true"></i>Onboarding
+                </a>
+                <a class="side-link" th:href="@{/ui/hr/separations}"
+                   th:with="on=${#strings.startsWith(p, '/ui/hr/separations') and !#strings.startsWith(p, '/ui/hr/separations/templates')}"
+                   th:classappend="${on} ? 'active'" th:attr="aria-current=${on} ? 'page' : null">
+                    <i class="ph ph-sign-out" aria-hidden="true"></i>Offboarding
+                </a>
+
+                <div class="nav-section">Time and leave</div>
+                <a class="side-link" th:href="@{/ui/hr/timesheets}"
+                   th:classappend="${#strings.startsWith(p, '/ui/hr/timesheets')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/hr/timesheets')} ? 'page' : null">
+                    <i class="ph ph-clock" aria-hidden="true"></i>Timesheets
+                </a>
+                <a class="side-link" th:href="@{/ui/hr/leaves}"
+                   th:classappend="${#strings.startsWith(p, '/ui/hr/leaves')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/hr/leaves')} ? 'page' : null">
+                    <i class="ph ph-calendar-check" aria-hidden="true"></i>Leave requests
+                </a>
+                <a class="side-link" th:href="@{/ui/hr/holidays}"
+                   th:classappend="${#strings.startsWith(p, '/ui/hr/holidays')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/hr/holidays')} ? 'page' : null">
+                    <i class="ph ph-calendar-star" aria-hidden="true"></i>Holidays
+                </a>
+                <a class="side-link" th:href="@{/ui/hr/leave-types}"
+                   th:classappend="${#strings.startsWith(p, '/ui/hr/leave-types')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/hr/leave-types')} ? 'page' : null">
+                    <i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Leave types and balances
+                </a>
+
+                <div class="nav-section">Setup</div>
+                <a class="side-link" th:href="@{/ui/hr/projects}"
+                   th:classappend="${#strings.startsWith(p, '/ui/hr/projects')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/hr/projects')} ? 'page' : null">
+                    <i class="ph ph-briefcase" aria-hidden="true"></i>Projects
+                </a>
+                <a class="side-link" th:href="@{/ui/hr/onboarding/templates}"
+                   th:classappend="${#strings.startsWith(p, '/ui/hr/onboarding/templates')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/hr/onboarding/templates')} ? 'page' : null">
+                    <i class="ph ph-list-checks" aria-hidden="true"></i>Onboarding checklist
+                </a>
+                <a class="side-link" th:href="@{/ui/hr/separations/templates}"
+                   th:classappend="${#strings.startsWith(p, '/ui/hr/separations/templates')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/hr/separations/templates')} ? 'page' : null">
+                    <i class="ph ph-clipboard-text" aria-hidden="true"></i>Exit checklist
+                </a>
+                <a class="side-link" th:href="@{/ui/hr/audit-logs}"
+                   th:classappend="${#strings.startsWith(p, '/ui/hr/audit-logs')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/hr/audit-logs')} ? 'page' : null">
+                    <i class="ph ph-shield-check" aria-hidden="true"></i>Audit log
+                </a>
+            </th:block>
+
+            <!-- Employee self-service -->
+            <th:block sec:authorize="hasRole('EMPLOYEE')">
+                <a class="side-link" th:href="@{/ui/me/dashboard}"
+                   th:classappend="${#strings.startsWith(p, '/ui/me/dashboard')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/me/dashboard')} ? 'page' : null">
+                    <i class="ph ph-house" aria-hidden="true"></i>Home
+                </a>
+                <a class="side-link" th:href="@{/ui/me/timesheet}"
+                   th:classappend="${#strings.startsWith(p, '/ui/me/timesheet')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/me/timesheet')} ? 'page' : null">
+                    <i class="ph ph-clock" aria-hidden="true"></i>Timesheet
+                </a>
+                <a class="side-link" th:href="@{/ui/me/leaves}"
+                   th:classappend="${#strings.startsWith(p, '/ui/me/leaves')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/me/leaves')} ? 'page' : null">
+                    <i class="ph ph-calendar-check" aria-hidden="true"></i>Leave and holidays
+                </a>
+
+                <div class="nav-section">About me</div>
+                <a class="side-link" th:href="@{/ui/me/profile}"
+                   th:classappend="${#strings.startsWith(p, '/ui/me/profile')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/me/profile')} ? 'page' : null">
+                    <i class="ph ph-user" aria-hidden="true"></i>Profile
+                </a>
+                <a class="side-link" th:href="@{/ui/me/onboarding}"
+                   th:classappend="${#strings.startsWith(p, '/ui/me/onboarding')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/me/onboarding')} ? 'page' : null">
+                    <i class="ph ph-list-checks" aria-hidden="true"></i>Onboarding
+                </a>
+                <a class="side-link" th:href="@{/ui/me/separation}"
+                   th:classappend="${#strings.startsWith(p, '/ui/me/separation')} ? 'active'"
+                   th:attr="aria-current=${#strings.startsWith(p, '/ui/me/separation')} ? 'page' : null">
+                    <i class="ph ph-sign-out" aria-hidden="true"></i>Resignation
+                </a>
+            </th:block>
+        </nav>
+
+        <div class="sidebar-user">
+            <div class="user-chip">
+                <span class="avatar avatar-sm"
+                      th:text="${#strings.substring(#authentication.name, 0, (#strings.length(#authentication.name) > 1 ? 2 : 1))}">HR</span>
+                <span class="user-meta">
+                    <span class="user-email" sec:authentication="name" th:title="${#authentication.name}">user@company.com</span>
+                    <span class="user-role" sec:authorize="hasRole('HR')">People team</span>
+                    <span class="user-role" sec:authorize="hasRole('EMPLOYEE')">Employee</span>
+                </span>
+            </div>
+            <div class="sidebar-actions">
+                <button th:replace="~{fragments/navbar :: themeToggle}"></button>
+                <a class="btn" th:href="@{/change-password}">Password</a>
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="btn">Sign out</button>
+                </form>
             </div>
         </div>
-
-        <div class="navbar-right">
-            <span class="nav-user-email" sec:authentication="name">user@company.com</span>
-            <span sec:authorize="hasRole('HR')" class="badge badge-onboarding">HR</span>
-            <span sec:authorize="hasRole('EMPLOYEE')" class="badge badge-active">Employee</span>
-            <a class="btn btn-secondary btn-sm" th:href="@{/change-password}">Change Password</a>
-            <form th:action="@{/logout}" method="post" style="display: inline;">
-                <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
-            </form>
-        </div>
-    </div>
-</nav>
+    </aside>
+</div>
 
 </body>
 </html>

@@ -3,58 +3,190 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In - HR Portal</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title th:text="|Sign in · ${brandName}|">Sign in</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
 </head>
-<body>
+<body class="login-body">
 
-<div class="container auth-card">
-    <div class="header" style="margin-bottom: 20px;">
-        <div class="title-group">
-            <h1>HR Portal</h1>
-            <p>Sign in with your company email and password</p>
-        </div>
-    </div>
-
-    <div th:if="${param.error}" class="alert-error">
-        Invalid email or password, or your account has been disabled.
-    </div>
-    <div th:if="${param.logout}" class="alert-success">
-        You have been signed out successfully.
-    </div>
-    <div th:if="${param.expired}" class="alert-info">
-        Your session expired. Please sign in again.
-    </div>
-
-    <form th:action="@{/login}" method="post">
-        <div class="form-stack">
-            <div class="form-group">
-                <label for="email">Work Email</label>
-                <input type="email"
-                       id="email"
-                       name="email"
-                       placeholder="you@company.com"
-                       autocomplete="username"
-                       required
-                       autofocus>
-            </div>
-
-            <div class="form-group">
-                <label for="password">Password</label>
-                <input type="password"
-                       id="password"
-                       name="password"
-                       placeholder="Enter your password"
-                       autocomplete="current-password"
-                       required>
-            </div>
-        </div>
-
-        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 20px;">
-            Sign In
-        </button>
-    </form>
+<div class="login-top">
+    <a class="login-brand" th:href="@{/login}">
+        <svg th:replace="~{fragments/navbar :: brandMark}"></svg>
+        <strong th:text="${brandName}">Orbit</strong>
+        <span th:text="${brandTagline}">Employee Lifecycle Portal</span>
+    </a>
+    <button th:replace="~{fragments/navbar :: themeToggle}"></button>
 </div>
+
+<!--
+  Split sign-in. Choosing a side widens that pane and reveals its form; the other pane
+  shrinks to a small "switch" tab. Both forms post to Spring Security's /login, and the
+  account's role (not the side) decides where the user lands.
+-->
+<main class="login-split" id="loginSplit" data-active="">
+
+    <!-- People team (HR) -->
+    <section class="login-pane pane-hr" id="pane-hr" data-side="hr" aria-labelledby="hr-title">
+        <div class="pane-switch">
+            <p>Work in the People team?</p>
+            <button type="button" class="btn btn-sm" data-pick="hr">Use People team sign-in</button>
+        </div>
+
+        <div class="pane-inner">
+            <p class="pane-who">People team</p>
+            <h1 class="pane-title" id="hr-title">Run onboarding, time and exits in one place.</h1>
+            <p class="pane-desc">Approve leave and timesheets, track new joiners and close out exits.</p>
+
+            <button type="button" class="btn btn-lg pane-cta" data-pick="hr">Sign in as People team</button>
+
+            <div class="pane-form" id="form-hr">
+                <div>
+                    <form th:action="@{/login}" method="post">
+                        <div th:if="${param.error}" class="alert-error" role="alert">
+                            That email and password don't match an active account. Check both and try again.
+                        </div>
+                        <div th:if="${param.logout}" class="alert-success" role="status">You're signed out.</div>
+                        <div th:if="${param.expired}" class="alert-info" role="status">Your session ended. Sign in again to continue.</div>
+
+                        <input type="hidden" name="portal" value="hr">
+                        <div class="form-stack">
+                            <div class="form-group">
+                                <label for="hr-email">Work email</label>
+                                <input type="email" id="hr-email" name="email" placeholder="you@company.com"
+                                       autocomplete="username" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="hr-password">Password</label>
+                                <div class="pw-field">
+                                    <input type="password" id="hr-password" name="password"
+                                           autocomplete="current-password" required data-caps-hint="hr-caps">
+                                    <button type="button" class="pw-toggle" data-reveal="hr-password">
+                                        <i class="ph ph-eye" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <p class="caps-hint" id="hr-caps" hidden aria-live="polite">
+                                    <i class="ph ph-warning" aria-hidden="true"></i>Caps Lock is on
+                                </p>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top: 20px;">Sign in</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Employee -->
+    <section class="login-pane pane-emp" id="pane-emp" data-side="emp" aria-labelledby="emp-title">
+        <div class="pane-switch">
+            <p>Signing in as an employee?</p>
+            <button type="button" class="btn btn-secondary btn-sm" data-pick="emp">Use employee sign-in</button>
+        </div>
+
+        <div class="pane-inner">
+            <p class="pane-who">Employee</p>
+            <h1 class="pane-title" id="emp-title">Log your week, book leave, track your tasks.</h1>
+            <p class="pane-desc">Your timesheet, leave balance and onboarding checklist live here.</p>
+
+            <button type="button" class="btn btn-primary btn-lg pane-cta" data-pick="emp">Sign in as employee</button>
+
+            <div class="pane-form" id="form-emp">
+                <div>
+                    <form th:action="@{/login}" method="post">
+                        <div th:if="${param.error}" class="alert-error" role="alert">
+                            That email and password don't match an active account. Check both and try again.
+                        </div>
+                        <div th:if="${param.logout}" class="alert-success" role="status">You're signed out.</div>
+                        <div th:if="${param.expired}" class="alert-info" role="status">Your session ended. Sign in again to continue.</div>
+
+                        <input type="hidden" name="portal" value="emp">
+                        <div class="form-stack">
+                            <div class="form-group">
+                                <label for="emp-email">Work email</label>
+                                <input type="email" id="emp-email" name="email" placeholder="you@company.com"
+                                       autocomplete="username" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="emp-password">Password</label>
+                                <div class="pw-field">
+                                    <input type="password" id="emp-password" name="password"
+                                           autocomplete="current-password" required data-caps-hint="emp-caps">
+                                    <button type="button" class="pw-toggle" data-reveal="emp-password">
+                                        <i class="ph ph-eye" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <p class="caps-hint" id="emp-caps" hidden aria-live="polite">
+                                    <i class="ph ph-warning" aria-hidden="true"></i>Caps Lock is on
+                                </p>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top: 20px;">Sign in</button>
+                        <p class="helper-msg" style="margin-top: 12px;">
+                            First time here? Use the temporary password from the People team. You'll choose your own right after.
+                        </p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    (function () {
+        var split = document.getElementById('loginSplit');
+        var forms = { hr: document.getElementById('form-hr'), emp: document.getElementById('form-emp') };
+        var KEY = 'orbit.loginSide';
+
+        function remember(side) {
+            try { if (side) { sessionStorage.setItem(KEY, side); } else { sessionStorage.removeItem(KEY); } } catch (e) { /* storage unavailable */ }
+        }
+
+        function recall() {
+            try { return sessionStorage.getItem(KEY); } catch (e) { return null; }
+        }
+
+        function activate(side, focus) {
+            if (side !== 'hr' && side !== 'emp') side = '';
+            split.setAttribute('data-active', side);
+            ['hr', 'emp'].forEach(function (s) {
+                // Only the chosen side's form is reachable by keyboard and screen readers
+                if (s === side) { forms[s].removeAttribute('inert'); } else { forms[s].setAttribute('inert', ''); }
+            });
+            remember(side);
+            if (side && focus) {
+                setTimeout(function () {
+                    var input = document.getElementById(side + '-email');
+                    if (input) input.focus({ preventScroll: true });
+                }, 280);
+            }
+        }
+
+        // Buttons choose a side; clicking the empty part of a collapsed pane does too
+        document.querySelectorAll('[data-pick]').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                activate(btn.getAttribute('data-pick'), true);
+            });
+        });
+        document.querySelectorAll('.login-pane').forEach(function (pane) {
+            pane.addEventListener('click', function (e) {
+                var side = pane.getAttribute('data-side');
+                if (split.getAttribute('data-active') === side) return;
+                if (e.target.closest('form, a, input, button')) return;
+                activate(side, true);
+            });
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !e.target.closest('input')) activate('', false);
+        });
+
+        // Initial side: ?portal=hr|emp, then the side used before a failed sign-in or sign-out
+        var params = new URLSearchParams(window.location.search);
+        var initial = params.get('portal') || recall() || '';
+        if (!initial && (params.has('error') || params.has('logout') || params.has('expired'))) initial = 'emp';
+        activate(initial, !!initial);
+    })();
+</script>
 
 </body>
 </html>

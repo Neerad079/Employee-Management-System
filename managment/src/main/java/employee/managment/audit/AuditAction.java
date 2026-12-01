@@ -17,7 +17,12 @@ public enum AuditAction {
     SEPARATION_ACCEPTED("Separation Accepted"),
     SEPARATION_REJECTED("Separation Rejected"),
     SEPARATION_WITHDRAWN("Separation Withdrawn"),
-    SEPARATION_COMPLETED("Separation Completed");
+    SEPARATION_COMPLETED("Separation Completed"),
+    TIMESHEET_SUBMITTED("Timesheet Submitted"),
+    TIMESHEET_APPROVED("Timesheet Approved"),
+    TIMESHEET_REJECTED("Timesheet Returned"),
+    PROJECT_CREATED("Project Created"),
+    PROJECT_UPDATED("Project Updated");
 
     private final String displayName;
 
