@@ -9,6 +9,7 @@ import employee.managment.employee.dto.CreateEmployeeRequest;
 import employee.managment.employee.dto.CreatedEmployeeResponse;
 import employee.managment.employee.dto.EmployeeResponse;
 import employee.managment.employee.dto.UpdateEmployeeRequest;
+import employee.managment.onboarding.OnboardingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,11 +37,14 @@ class EmployeeServiceTest {
     @Mock
     private UserProvisioningService userProvisioningService;
 
+    @Mock
+    private OnboardingService onboardingService;
+
     private EmployeeService employeeService;
 
     @BeforeEach
     void setUp() {
-        employeeService = new EmployeeService(employeeRepository, userProvisioningService);
+        employeeService = new EmployeeService(employeeRepository, userProvisioningService, onboardingService);
     }
 
     @Test
@@ -79,6 +83,7 @@ class EmployeeServiceTest {
         assertThat(created.temporaryPassword()).isEqualTo("TmpPass@9876");
         assertThat(created.mustChangePassword()).isTrue();
         assertThat(created.accountRole()).isEqualTo(Role.EMPLOYEE);
+        verify(onboardingService).generateTasksForNewEmployee(any(Employee.class));
     }
 
     @Test
