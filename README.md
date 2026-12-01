@@ -1,8 +1,10 @@
-# HR Portal & Employee Lifecycle Management System
+# Orbit · Employee Lifecycle Portal
 
-A full-stack **Spring Boot 4** + **Java 21** + **Thymeleaf** + **MySQL 8 / Flyway** HR portal covering the complete employee lifecycle from **onboarding** to **offboarding**, with **session-based role security** (`HR` and `EMPLOYEE`), **leave management**, **dashboards**, an **audit log**, and **optional email notifications**.
+> Formerly “HR Portal”. Renamed because the portal serves **employees and the People Team (HR)** equally, from onboarding to offboarding. The display name is configurable via `APP_BRAND_NAME`.
 
-> Interactive animated architecture & workflow diagrams across all phases (Phases 0–6): open [`docs/hr-portal-architecture-animations.html`](docs/hr-portal-architecture-animations.html) in any browser.
+A full-stack **Spring Boot 4** + **Java 21** + **Thymeleaf** + **MySQL 8 / Flyway** employee lifecycle portal covering the complete employee lifecycle from **onboarding** to **offboarding**, with **session-based role security** (`HR` and `EMPLOYEE`), **leave management**, **dashboards**, an **audit log**, and **optional email notifications**.
+
+> Interactive walkthrough of every phase (0-8), including the Phase 7 revamp, the Phase 8 time-card redesign with its QA results, a split-login demo and a timesheet simulator: open [`docs/portal-walkthrough.html`](docs/portal-walkthrough.html) in any browser.
 
 ---
 
@@ -10,7 +12,7 @@ A full-stack **Spring Boot 4** + **Java 21** + **Thymeleaf** + **MySQL 8 / Flywa
 
 - [Architecture & Key Features](#architecture--key-features)
 - [Roles & Lifecycle Flows](#roles--lifecycle-flows)
-- [Database Schema & ER Diagram (Flyway V1–V6)](#database-schema--er-diagram-flyway-v1v6)
+- [Database Schema & ER Diagram (Flyway V1–V7)](#database-schema--er-diagram-flyway-v1v7)
 - [Package Structure](#package-structure)
 - [Prerequisites & Local Setup](#prerequisites--local-setup)
 - [Environment Variables & First HR Account](#environment-variables--first-hr-account)
@@ -25,10 +27,19 @@ A full-stack **Spring Boot 4** + **Java 21** + **Thymeleaf** + **MySQL 8 / Flywa
 
 - **Server-Side Session Authentication (Spring Security):** Form login (`/login`), BCrypt password hashing, `HttpSession` + `SessionRegistryImpl` (`maximumSessions(1)`), session fixation migration, forced first-login password reset (`MustChangePasswordFilter`), and immediate active-session expiration on exit.
 - **Role-Based Access Control:** URL rules in `SecurityConfig` plus `@EnableMethodSecurity` (`@PreAuthorize`) on services. Employee self-service always derives identity from `CurrentUserService` (never client-supplied IDs).
-- **Schema Governance via Flyway (`ddl-auto: validate`):** Versioned migrations `V1`–`V6` own all tables and constraints; Hibernate strictly validates entities on startup.
+- **Schema Governance via Flyway (`ddl-auto: validate`):** Versioned migrations `V1`–`V7` own all tables and constraints; Hibernate strictly validates entities on startup.
 - **Strict Domain Modeling:** Enum state machines (`EmployeeStatus`, `LeaveStatus`, `SeparationStatus`, `TaskStatus`), `BigDecimal` salaries, `LocalDate` dates, immutable Java `record` DTOs, and soft exit (`EXITED` retained read-only, never hard-deleted).
 - **Dual Exception Handling:** `GlobalExceptionHandler` (`@RestControllerAdvice` scoped to `@RestController`) returns JSON `ApiErrorResponse` (`400`, `401`, `403`, `404`, `409`, `422`), while `UiExceptionHandler` renders styled Thymeleaf error views for `@Controller` pages.
 - **Audit Trail & Optional Email:** `AuditService` + `AuthAuditListener` persist login events, password changes, employee lifecycle transitions, leave approvals/rejections/cancellations, balance updates, onboarding completion, and separation decisions to `audit_log`. `EmailNotificationService` is disabled by default (`app.mail.enabled=false`) and catches `MailException` so SMTP outages never roll back business transactions.
+- **Weekly Timesheets (Phase 7):** Employees log date, project, hours (quarter-hour steps, max 24h/day, no future dates), work location (`ON_SITE` / `WFH`) and billing type (`MONETIZED` / `NON_MONETIZED`), then submit the week (`DRAFT → SUBMITTED → APPROVED`, or `REJECTED` with a required comment and resubmission). HR gets a weekly roll-up per employee, a review screen, monthly hours on each profile, and a payroll **CSV export**. Projects (charge codes) are HR-managed.
+- **Orbit UI (Phases 7-8):** A "time card" design system in `static/css/style.css`:
+  - graphite on steel with one signal-yellow accent;
+  - Bricolage Grotesque for titles and hour figures, Geist for interface text, Phosphor icons;
+  - a grouped sidebar shell (`fragments/navbar.html`) and a split HR/Employee sign-in;
+  - action-first dashboards, a shared weekly time-card component (`fragments/timecard.html`), and a name + status employee directory.
+- **Dark mode:** Follows the system setting by default; the sidebar and sign-in page have a toggle (System, Light, Dark) saved in the browser. `fragments/head.html` applies the saved theme before the first paint, so there is no light flash.
+- **Sign-in usability:** Every password field has a show/hide button (accessible `aria-pressed` toggle) and a Caps Lock warning, implemented in `static/js/orbit.js`.
+- **Friendly errors:** Unknown pages and hand-edited links (for example `?week=abc`) render a styled 404/400 page instead of a stack trace; API calls get JSON `400` responses.
 
 ---
 
@@ -38,8 +49,8 @@ A full-stack **Spring Boot 4** + **Java 21** + **Thymeleaf** + **MySQL 8 / Flywa
 
 | Role | Access Scope | Landing Page (`GET /dashboard`) |
 | :--- | :--- | :--- |
-| `HR` | Dashboards (`/ui/hr/dashboard`), Employee directory & soft-exit, Leave approval queue, Holidays, Leave types & balances, Onboarding & template management, Offboarding & exit templates, Audit trail | `/ui/hr/dashboard` |
-| `EMPLOYEE` | Self-service portal (`/ui/me/dashboard`), Profile (phone update only), Leave balances & requests, Onboarding tasks, Resignation & exit tasks | `/ui/me/dashboard` |
+| `HR` | Dashboards (`/ui/hr/dashboard`), Employee directory & soft-exit, Timesheet approvals, roll-up & CSV export, Projects, Leave approval queue, Holidays, Leave types & balances, Onboarding & template management, Offboarding & exit templates, Audit trail | `/ui/hr/dashboard` |
+| `EMPLOYEE` | Self-service portal (`/ui/me/dashboard`), Weekly timesheet, Profile (phone update only), Leave balances & requests, Onboarding tasks, Resignation & exit tasks | `/ui/me/dashboard` |
 
 ### Employee Lifecycle State Machine
 
@@ -66,7 +77,7 @@ Employee created by HR ──► ONBOARDING ──(all onboarding_task VERIFIED)
 
 ---
 
-## Database Schema & ER Diagram (Flyway V1–V6)
+## Database Schema & ER Diagram (Flyway V1–V7)
 
 | Migration | Tables Added / Seeded |
 | :--- | :--- |
@@ -76,6 +87,7 @@ Employee created by HR ──► ONBOARDING ──(all onboarding_task VERIFIED)
 | `V4__create_onboarding_tables.sql` | `onboarding_task_template` (seeds 4 default tasks), `onboarding_task` |
 | `V5__create_offboarding_tables.sql` | `separation_request`, `exit_task_template` (seeds 4 default tasks), `exit_task` |
 | `V6__create_audit_log_table.sql` | `audit_log` (`ON DELETE SET NULL` FK to `users`) |
+| `V7__create_timesheet_tables.sql` | `project` (seeds `INT-BENCH`, `INT-LEARN`), `timesheet` (unique per employee + `week_start`), `timesheet_entry` (`ON DELETE CASCADE`) |
 
 ```mermaid
 erDiagram
@@ -93,6 +105,10 @@ erDiagram
     employee ||--o{ exit_task : "employee_id"
     users ||--o{ exit_task : "verified_by"
     users ||--o{ audit_log : "actor_user_id"
+    employee ||--o{ timesheet : "employee_id"
+    users ||--o{ timesheet : "reviewed_by"
+    timesheet ||--o{ timesheet_entry : "timesheet_id"
+    project ||--o{ timesheet_entry : "project_id"
 
     employee {
         bigint employee_id PK
@@ -206,6 +222,36 @@ erDiagram
         varchar details
         timestamp created_at
     }
+
+    project {
+        bigint id PK
+        varchar code UK
+        varchar name
+        varchar client_name
+        varchar default_billing_type
+        boolean active
+    }
+
+    timesheet {
+        bigint id PK
+        bigint employee_id FK
+        date week_start
+        varchar status
+        timestamp submitted_at
+        bigint reviewed_by FK
+        varchar reviewer_comment
+    }
+
+    timesheet_entry {
+        bigint id PK
+        bigint timesheet_id FK
+        bigint project_id FK
+        date work_date
+        decimal hours
+        varchar work_location
+        varchar billing_type
+        varchar description
+    }
 ```
 
 ---
@@ -223,7 +269,8 @@ managment/src/main/java/employee/managment/
 ├── leave/          # Holiday, LeaveType, LeaveBalance, LeaveRequest, WorkingDaysCalculator, LeaveRequestService, UI/REST
 ├── notification/   # NotificationService & EmailNotificationService (Spring Mail, guarded by app.mail.enabled)
 ├── onboarding/     # OnboardingTaskTemplate, OnboardingTask, OnboardingService, HR & Me UI/REST
-└── separation/     # SeparationRequest, ExitTaskTemplate, ExitTask, SeparationService, HR & Me UI/REST
+├── separation/     # SeparationRequest, ExitTaskTemplate, ExitTask, SeparationService, HR & Me UI/REST
+└── timesheet/      # Project, Timesheet, TimesheetEntry, TimesheetService, ProjectService, HR & Me UI/REST, CSV export
 ```
 
 ---
@@ -254,7 +301,9 @@ On startup, `AdminUserSeeder` runs when `app.seed.hr.enabled=true` and `users` c
 | `DEFAULT_HR_EMAIL` | `hr@company.com` | Initial HR admin email |
 | `DEFAULT_HR_PASSWORD` | `HrAdmin@123` | Initial HR admin password |
 | `APP_MAIL_ENABLED` | `false` | Enable SMTP email delivery (`true` / `false`) |
-| `APP_MAIL_FROM` | `no-reply@hrportal.local` | Sender address |
+| `APP_BRAND_NAME` | `Orbit` | Product name shown in titles, sidebar and login |
+| `APP_BRAND_TAGLINE` | `Employee Lifecycle Portal` | Tagline under the brand name |
+| `APP_MAIL_FROM` | `no-reply@orbit.local` | Sender address |
 | `MAIL_HOST` | `localhost` | SMTP host |
 | `MAIL_PORT` | `1025` | SMTP port |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | *(empty)* | SMTP credentials |
@@ -299,6 +348,7 @@ Open **`http://localhost:8080/login`** and sign in with the seeded HR account (`
 | **Employees** | `/employees`, `/employees/new`, `/employees/{id}`, `/employees/{id}/edit`, `POST .../status`, `POST .../deactivate` | `GET/POST /employees`, `GET/PUT/DELETE /employees/{id}`, `GET /employees/search` |
 | **Leaves & Calendar** | `/holidays`, `/leave-types`, `/leave-balances/allocate`, `/leave-balances/bulk-grant`, `/leaves`, `POST /leaves/{id}/approve\|reject` | `CRUD /holidays`, `CRUD /leave-types`, `GET/PUT /leave-balances`, `POST /leave-balances/bulk-grant`, `GET /leave-requests`, `POST /leave-requests/{id}/approve\|reject` |
 | **Onboarding** | `/onboarding`, `/onboarding/employees/{employeeId}`, `POST /onboarding/tasks/{taskId}/complete\|verify`, `/onboarding/templates` | `CRUD /onboarding/templates`, `GET /onboarding/overview`, `GET /onboarding/employees/{employeeId}/tasks`, `POST /onboarding/tasks/{taskId}/complete\|verify` |
+| **Timesheets & Projects** | `/timesheets?week=`, `/timesheets/{id}`, `POST /timesheets/{id}/approve\|reject`, `/timesheets/export?week=` (CSV), `/projects`, `POST /projects/{id}/active` | `GET /timesheets?week=`, `GET /timesheets/{id}`, `POST /timesheets/{id}/approve\|reject`, `GET/POST /projects`, `PATCH /projects/{id}/active?value=` |
 | **Offboarding** | `/separations`, `/separations/{id}`, `POST /separations/{id}/accept\|reject\|start-clearance\|complete`, `/separations/templates` | `CRUD /exit-templates`, `GET /separations`, `GET /separations/{id}`, `POST /separations/{id}/accept\|reject\|start-clearance\|complete`, `POST /exit-tasks/{taskId}/complete\|verify` |
 
 ### Employee Self-Service Routes (`/ui/me/**` & `/api/me/**` — `ROLE_EMPLOYEE`)
@@ -306,6 +356,7 @@ Open **`http://localhost:8080/login`** and sign in with the seeded HR account (`
 | Domain | Web UI (`/ui/me/**`) | REST API (`/api/me/**`) |
 | :--- | :--- | :--- |
 | **Portal & Account** | `/dashboard`, `/profile`, `POST /profile/phone` | `GET /account`, `GET /dashboard`, `GET /profile` |
+| **Timesheet** | `/timesheet?week=`, `POST /timesheet/entries`, `POST /timesheet/entries/{id}/delete`, `POST /timesheet/submit` | `GET /projects`, `GET /timesheet?week=`, `POST /timesheet/entries`, `DELETE /timesheet/entries/{id}`, `POST /timesheet/submit?week=` |
 | **Leaves** | `/leaves`, `POST /leaves/{id}/cancel` | `GET /holidays`, `GET /leave-types`, `GET /leave-balances`, `GET/POST /leaves`, `POST /leaves/{id}/cancel` |
 | **Onboarding** | `/onboarding`, `POST /onboarding/tasks/{taskId}/complete` | `GET /onboarding/tasks`, `POST /onboarding/tasks/{taskId}/complete` |
 | **Separation** | `/separation`, `POST /separation/{id}/withdraw`, `POST /separation/tasks/{taskId}/complete` | `GET/POST /separations`, `GET /separations/current`, `POST /separations/{id}/withdraw`, `POST /separations/tasks/{taskId}/complete` |
@@ -332,7 +383,7 @@ curl -b cookies.txt -u hr@company.com:HrAdmin@123 \
 
 ## Automated Tests
 
-Tests run against an in-memory **H2** database configured in **MySQL compatibility mode** (`application-test.yaml`) with **Flyway V1–V6** and `ddl-auto: validate` enabled:
+Tests run against an in-memory **H2** database configured in **MySQL compatibility mode** (`application-test.yaml`) with **Flyway V1–V7** and `ddl-auto: validate` enabled:
 
 ```powershell
 cd managment

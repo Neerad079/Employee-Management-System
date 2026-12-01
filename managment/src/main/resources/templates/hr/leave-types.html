@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Leave Types &amp; Balances - HR Portal</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title th:text="|Leave Types &amp; Balances · ${brandName}|">Leave Types &amp; Balances</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
 </head>
 <body>
 
@@ -143,7 +143,7 @@
                             <option value="">-- Select Employee --</option>
                             <option th:each="emp : ${employees}"
                                     th:value="${emp.employeeId}"
-                                    th:text="${emp.fullName() + ' (' + emp.employeeCode + ' · ' + emp.status.displayName + ')'}">
+                                    th:text="${emp.fullName() + ' (#' + emp.employeeCode + ', ' + emp.status.displayName + ')'}">
                             </option>
                         </select>
                     </div>

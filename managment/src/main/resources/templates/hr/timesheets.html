@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="|Timesheets · ${brandName}|">Timesheets</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="page" th:with="isCurrent=${overview.weekStart().equals(currentWeekStart)}, atLatest=${!overview.nextWeek().isBefore(currentWeekStart.plusWeeks(1))}">
+    <div th:if="${successMessage}" class="alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" role="alert" th:text="${errorMessage}"></div>
+
+    <header class="page-bar">
+        <div>
+            <h1>Timesheets</h1>
+            <p class="page-sub">Everyone's hours for the week, split the way payroll needs them.</p>
+        </div>
+        <div class="page-actions">
+            <nav class="week-nav" aria-label="Choose week">
+                <a class="btn btn-ghost" th:href="@{/ui/hr/timesheets(week=${overview.previousWeek()})}" aria-label="Previous week">
+                    <i class="ph ph-caret-left" aria-hidden="true"></i>
+                </a>
+                <span class="week-label"
+                      th:text="|${#temporals.format(overview.weekStart(), 'd MMM')} to ${#temporals.format(overview.weekEnd(), 'd MMM yyyy')}|">Week</span>
+                <a class="btn btn-ghost" th:href="@{/ui/hr/timesheets(week=${overview.nextWeek()})}" aria-label="Next week"
+                   th:classappend="${atLatest} ? 'is-disabled'" th:attr="aria-disabled=${atLatest} ? 'true' : null, tabindex=${atLatest} ? '-1' : null">
+                    <i class="ph ph-caret-right" aria-hidden="true"></i>
+                </a>
+                <a th:if="${!isCurrent}" class="btn btn-ghost" th:href="@{/ui/hr/timesheets}">This week</a>
+            </nav>
+            <a class="btn btn-secondary" th:href="@{/ui/hr/timesheets/export(week=${overview.weekStart()})}">
+                <i class="ph ph-download-simple" aria-hidden="true"></i>Export CSV
+            </a>
+        </div>
+    </header>
+
+    <section class="figures" aria-label="Week totals">
+        <div class="figure">
+            <span class="figure-value"><th:block th:text="${overview.totals().totalText()}">0</th:block><small>h</small></span>
+            <span class="figure-label" th:text="|Logged by ${overview.rows().size()} people|">Logged</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value"><th:block th:text="${overview.totals().monetizedText()}">0</th:block><small>h</small></span>
+            <span class="figure-label" th:text="|Monetized, ${overview.totals().monetizedPercent()}% of hours|">Monetized</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value"><th:block th:text="${overview.totals().nonMonetizedText()}">0</th:block><small>h</small></span>
+            <span class="figure-label">Non-monetized</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value" th:text="${overview.submittedCount()}">0</span>
+            <span class="figure-label" th:text="|Awaiting approval (${overview.pendingApprovalCount()} in all weeks)|">Awaiting approval</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value" th:text="${overview.approvedCount()}">0</span>
+            <span class="figure-label" th:text="|Approved, ${overview.notStartedCount() + overview.draftCount()} not submitted|">Approved</span>
+        </div>
+    </section>
+
+    <section class="panel panel-flush">
+        <div class="section-header">
+            <h2>By employee</h2>
+            <span class="sub">Weeks waiting for review are listed first</span>
+        </div>
+        <p th:if="${overview.rows().isEmpty()}" class="empty-state">No one was employed during this week.</p>
+        <div class="table-responsive" th:if="${!overview.rows().isEmpty()}">
+            <table>
+                <thead>
+                <tr>
+                    <th scope="col">Employee</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="num">Total</th>
+                    <th scope="col" class="num">Monetized</th>
+                    <th scope="col" class="num">Non-monetized</th>
+                    <th scope="col" class="num">On-site</th>
+                    <th scope="col" class="num">From home</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${overview.rows()}">
+                    <td>
+                        <a th:href="@{/ui/hr/employees/{id}(id=${row.employeeId()})}" style="font-weight:600; white-space:nowrap"
+                           th:text="${row.employeeName()}">Aarav Sharma</a>
+                    </td>
+                    <td>
+                        <span th:if="${row.notStarted()}" class="badge badge-exited">Not started</span>
+                        <span th:unless="${row.notStarted()}" th:text="${row.status().displayName}"
+                              th:class="${row.status().name() == 'APPROVED' ? 'badge badge-active'
+                                       : (row.status().name() == 'SUBMITTED' ? 'badge badge-onboarding'
+                                       : (row.status().name() == 'REJECTED' ? 'badge badge-rejected' : 'badge badge-draft'))}">Draft</span>
+                    </td>
+                    <td class="num"><strong th:text="${row.totals().totalText()}">0</strong></td>
+                    <td class="num" th:text="${row.totals().monetizedText()}">0</td>
+                    <td class="num" th:text="${row.totals().nonMonetizedText()}">0</td>
+                    <td class="num" th:text="${row.totals().onSiteText()}">0</td>
+                    <td class="num" th:text="${row.totals().wfhText()}">0</td>
+                    <td style="text-align:right;">
+                        <a th:if="${row.timesheetId() != null}"
+                           th:class="${row.status().name() == 'SUBMITTED'} ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'"
+                           th:href="@{/ui/hr/timesheets/{id}(id=${row.timesheetId()})}"
+                           th:text="${row.status().name() == 'SUBMITTED'} ? 'Review' : 'View'">View</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

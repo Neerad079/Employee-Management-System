@@ -8,6 +8,8 @@ import employee.managment.common.exception.ResourceNotFoundException;
 import employee.managment.common.exception.UiExceptionHandler;
 import employee.managment.employee.dto.CreatedEmployeeResponse;
 import employee.managment.employee.dto.EmployeeResponse;
+import employee.managment.timesheet.TimesheetService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -40,6 +42,14 @@ class HrEmployeeControllerTest {
 
     @MockitoBean
     private EmployeeService employeeService;
+
+    @MockitoBean
+    private TimesheetService timesheetService;
+
+    @BeforeEach
+    void stubClock() {
+        when(timesheetService.today()).thenReturn(LocalDate.of(2026, 12, 1));
+    }
 
     @Test
     @WithMockUser(username = "hr@company.com", roles = "HR")

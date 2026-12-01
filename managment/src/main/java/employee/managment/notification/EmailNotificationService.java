@@ -27,7 +27,7 @@ public class EmailNotificationService implements NotificationService {
     public EmailNotificationService(
             ObjectProvider<JavaMailSender> mailSenderProvider,
             @Value("${app.mail.enabled:false}") boolean mailEnabled,
-            @Value("${app.mail.from:no-reply@hrportal.local}") String fromAddress) {
+            @Value("${app.mail.from:no-reply@orbit.local}") String fromAddress) {
         this(mailSenderProvider.getIfAvailable(), mailEnabled, fromAddress);
     }
 
@@ -39,9 +39,9 @@ public class EmailNotificationService implements NotificationService {
 
     @Override
     public void sendWelcomeEmail(String toEmail, String employeeName) {
-        String subject = "Welcome to the HR Portal";
+        String subject = "Welcome to Orbit - your Employee Lifecycle Portal";
         String body = "Hello " + safeName(employeeName) + ",\n\n"
-                + "Your HR Portal account has been created.\n"
+                + "Your Orbit employee portal account has been created.\n"
                 + "Please sign in at /login using the temporary password shared with you by HR "
                 + "and change your password immediately after signing in.\n\n"
                 + "Regards,\nHR Team";

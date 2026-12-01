@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HR Portal — Animated Architecture Walkthrough (Phases 0–6)</title>
+  <title>Orbit Portal Walkthrough (Phases 0-8)</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -295,6 +295,214 @@
       body { padding: 10px; }
       .topbar, .card { padding: 16px; }
     }
+
+    /* ==================== Phase 7: Orbit revamp ==================== */
+    :root { --orbit: #0f766e; --orbit-ink: #0b1d26; --orbit-soft: #e2f3f0; --sun: #d97706; }
+    [data-theme="dark"] { --orbit: #2dd4bf; --orbit-soft: rgba(45, 212, 191, 0.14); }
+    .tab-btn.p7-tab { border-color: var(--orbit); color: var(--orbit); }
+    .tab-btn.p7-tab.active { background: var(--orbit); color: #fff; border-color: var(--orbit); box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3); }
+    .p7-hero { display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      background: #0b1d26; color: #e6f0ee; border: 0;
+      background-image: radial-gradient(80% 140% at 100% 0%, rgba(45,212,191,.22), transparent 55%), radial-gradient(60% 120% at 0% 100%, rgba(245,158,11,.12), transparent 60%); }
+    .p7-hero h2 { font-size: 1.45rem; letter-spacing: -0.02em; margin: 4px 0 8px; max-width: 30ch; }
+    .p7-hero p { color: #b7cbca; font-size: 0.92rem; max-width: 70ch; }
+    .p7-eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5eead4; }
+    .p7-brand { color: #5eead4; }
+    .p7-hero-stats { display: grid; grid-template-columns: repeat(2, minmax(110px, 1fr)); gap: 10px; }
+    .p7-hero-stats div { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 10px 14px; }
+    .p7-hero-stats b { display: block; font-size: 1.5rem; color: #fff; }
+    .p7-hero-stats span { font-size: 0.75rem; color: #9fb9b8; }
+
+    .p7-changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .p7-change { text-align: left; cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      border-radius: 12px; padding: 12px 14px; font: inherit; transition: all .2s; }
+    .p7-change:hover { border-color: var(--orbit); }
+    .p7-change.on { border-color: var(--orbit); background: var(--orbit-soft); box-shadow: 0 0 0 3px rgba(15,118,110,.15); }
+    .p7-change .ic { font-size: 1.15rem; }
+    .p7-change b { display: block; font-size: 0.88rem; margin-top: 4px; }
+    .p7-change small { color: var(--muted); font-size: 0.76rem; }
+    .p7-change-detail { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; background: var(--surface);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 18px; animation: fadeIn .25s ease; }
+    .p7-change-detail h4 { font-size: 0.74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+    .p7-change-detail ul { padding-left: 18px; font-size: 0.86rem; display: grid; gap: 4px; }
+    .p7-change-detail .files code { display: inline-block; margin: 0 4px 6px 0; font-size: 0.76rem; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); }
+    @media (max-width: 760px) { .p7-change-detail { grid-template-columns: 1fr; } }
+
+    /* login demo */
+    .p7-login { display: flex; height: 300px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); }
+    .p7-pane { position: relative; flex: 1 1 0; cursor: pointer; padding: 26px; display: flex; align-items: center; transition: flex-grow .6s cubic-bezier(.22,1,.36,1), filter .4s; min-width: 0; overflow: hidden; }
+    .p7-pane-hr { background: #0b1d26; color: #fff; background-image: radial-gradient(70% 60% at 20% 20%, rgba(45,212,191,.22), transparent 60%); }
+    .p7-pane-emp { background: #f6f0e6; color: #0b1d26; background-image: radial-gradient(70% 60% at 80% 20%, rgba(245,158,11,.2), transparent 60%); }
+    .p7-pane h3 { font-size: 1.2rem; letter-spacing: -.02em; margin: 10px 0 4px; }
+    .p7-pane p { font-size: 0.82rem; opacity: .75; }
+    .p7-pane-body { width: 100%; max-width: 280px; transition: opacity .3s, transform .4s; }
+    .p7-chip { font-size: 0.66rem; font-weight: 800; letter-spacing: .08em; padding: 3px 9px; border-radius: 999px; }
+    .p7-chip-hr { background: rgba(45,212,191,.16); color: #5eead4; }
+    .p7-chip-emp { background: rgba(217,119,6,.14); color: #92400e; }
+    .p7-cta { margin-top: 14px; display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 8px 12px; border-radius: 8px; }
+    .p7-cta-hr { background: #2dd4bf; color: #0b1d26; }
+    .p7-cta-emp { background: #0b1d26; color: #fff; }
+    .p7-fakeform { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .5s, opacity .3s, margin .5s; }
+    .p7-fakeform > * { overflow: hidden; }
+    .p7-input { font-size: 0.78rem; padding: 7px 10px; border-radius: 7px; margin-top: 8px; border: 1px solid rgba(127,127,127,.3); opacity: .7; }
+    .p7-btn { font-size: 0.8rem; font-weight: 700; text-align: center; padding: 8px; border-radius: 8px; margin-top: 10px; }
+    .p7-btn-hr { background: #2dd4bf; color: #0b1d26; }
+    .p7-btn-emp { background: #0b1d26; color: #fff; }
+    .p7-rail { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-90deg); white-space: nowrap; font-weight: 700; font-size: 0.85rem; }
+    .p7-pane-hr .p7-rail { color: #5eead4; } .p7-pane-emp .p7-rail { color: #92400e; }
+    .p7-login[data-active="hr"] .p7-pane-hr, .p7-login[data-active="emp"] .p7-pane-emp { flex-grow: 2.4; cursor: default; }
+    .p7-login[data-active="hr"] .p7-pane-emp, .p7-login[data-active="emp"] .p7-pane-hr { flex-grow: .35; filter: saturate(.6) brightness(.92); }
+    .p7-login[data-active="hr"] .p7-pane-emp .p7-pane-body, .p7-login[data-active="emp"] .p7-pane-hr .p7-pane-body { opacity: 0; transform: scale(.94); }
+    .p7-login[data-active="hr"] .p7-pane-emp .p7-rail, .p7-login[data-active="emp"] .p7-pane-hr .p7-rail { display: block; }
+    .p7-login[data-active="hr"] .p7-pane-hr .p7-fakeform, .p7-login[data-active="emp"] .p7-pane-emp .p7-fakeform { grid-template-rows: 1fr; opacity: 1; margin-top: 6px; }
+    .p7-login[data-active="hr"] .p7-pane-hr .p7-cta, .p7-login[data-active="emp"] .p7-pane-emp .p7-cta { display: none; }
+    .p7-why { margin-top: 14px; font-size: 0.86rem; color: var(--muted); line-height: 1.6; }
+    .p7-why b { color: var(--text); }
+    kbd { font-size: 0.75rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; background: var(--surface-2); }
+
+    /* before / after */
+    .p7-seg { display: inline-flex; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; }
+    .p7-seg button { font: inherit; font-size: 0.82rem; font-weight: 700; border: 0; background: transparent; color: var(--muted); padding: 6px 14px; border-radius: 8px; cursor: pointer; }
+    .p7-seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .p7-frame { border: 1px dashed var(--border); border-radius: 12px; padding: 16px; animation: fadeIn .25s ease; }
+    .p7-frame-title { font-size: 0.78rem; font-weight: 700; letter-spacing: .03em; color: var(--muted); margin-bottom: 12px; text-transform: uppercase; }
+    .p7-oldtable { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .p7-oldtable table { border-collapse: collapse; font-size: 0.78rem; white-space: nowrap; }
+    .p7-oldtable th, .p7-oldtable td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    .p7-oldtable i { font-style: normal; font-size: 0.7rem; padding: 2px 6px; border: 1px solid var(--border); border-radius: 5px; }
+    .p7-oldtable i.d { color: var(--danger); border-color: var(--danger-soft); background: var(--danger-soft); }
+    .p7-b { font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .p7-b-a { background: var(--success-soft); color: var(--success); }
+    .p7-b-x { background: var(--surface-2); color: var(--muted); }
+    .p7-b-o { background: var(--primary-soft); color: var(--primary); }
+    .p7-issues, .p7-wins { list-style: none; margin-top: 12px; display: grid; gap: 6px; font-size: 0.85rem; }
+    .p7-issues li::before { content: "✕ "; color: var(--danger); font-weight: 800; }
+    .p7-wins li::before { content: "✓ "; color: var(--success); font-weight: 800; }
+    .p7-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .p7-chips span { font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); }
+    .p7-chips span.on { background: var(--orbit-ink); color: #fff; border-color: var(--orbit-ink); }
+    .p7-dirlist { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; max-width: 520px; }
+    .p7-dirlist div { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--border); font-size: 0.86rem; }
+    .p7-dirlist div:first-child { border-top: 0; }
+    .p7-dirlist b { flex: 1; }
+    .p7-dirlist em { color: var(--muted); font-style: normal; }
+    .p7-av { width: 28px; height: 28px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-size: 0.66rem; font-weight: 800; font-style: normal; }
+    .p7-oldnav { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+    .p7-oldnav-right { width: 100%; display: flex; gap: 8px; align-items: center; color: var(--muted); }
+    .p7-oldnav-right i { font-style: normal; border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; }
+    .p7-side { width: 230px; background: #0b1d26; color: #c9d9d7; border-radius: 12px; padding: 12px; font-size: 0.8rem; }
+    .p7-side-brand { color: #fff; font-weight: 800; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .p7-side-brand i { width: 18px; height: 18px; border-radius: 50%; background: #0f766e; box-shadow: inset 0 0 0 5px #0f766e, inset 0 0 0 9px #fff; }
+    .p7-side-brand small { width: 100%; font-weight: 500; color: #8fa9ad; font-size: 0.66rem; margin-top: -4px; padding-left: 26px; }
+    .p7-side-sec { font-size: 0.62rem; letter-spacing: .09em; text-transform: uppercase; color: #8fa9ad; margin: 10px 6px 3px; font-weight: 700; }
+    .p7-side-link { padding: 5px 8px; border-radius: 7px; }
+    .p7-side-link.on { background: rgba(45,212,191,.16); color: #fff; box-shadow: inset 3px 0 0 #2dd4bf; }
+    .p7-side-link.new::after { content: "NEW"; font-size: 0.56rem; font-weight: 800; margin-left: 6px; padding: 1px 5px; border-radius: 4px; background: #fbbf24; color: #0b1d26; }
+    .p7-oldkpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; }
+    .p7-oldkpis span, .p7-oldtables div { border: 1px solid var(--border); border-top: 3px solid var(--primary); border-radius: 8px; padding: 8px; font-size: 0.76rem; }
+    .p7-oldtables { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .p7-newdash { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+    .p7-nd-hero { background: #0b1d26; color: #fff; padding: 14px 16px; font-weight: 800; }
+    .p7-nd-hero small { display: block; font-weight: 500; color: #9fb9b8; font-size: 0.78rem; }
+    .p7-nd-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; padding: 12px; }
+    .p7-nd-attn { display: grid; gap: 6px; }
+    .p7-nd-attn div { font-size: 0.8rem; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; display: flex; gap: 8px; align-items: center; }
+    .p7-nd-attn b { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 2px 8px; }
+    .p7-nd-attn .ok b { background: var(--success-soft); color: var(--success); }
+    .p7-nd-side small { font-size: 0.7rem; color: var(--muted); display: block; margin: 3px 0 10px; }
+    .p7-nd-bar { display: flex; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; }
+
+    /* state machine */
+    .p7-sm { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: center; }
+    .p7-state { border: 2px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; font-weight: 800; font-size: 0.9rem; transition: all .35s; background: var(--surface-2); }
+    .p7-state small { display: block; font-weight: 500; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .p7-state.on { border-color: var(--orbit); background: var(--orbit-soft); transform: scale(1.04); box-shadow: 0 6px 18px rgba(15,118,110,.18); }
+    .p7-state-ret { grid-column: 3; }
+    .p7-state-ret.on { border-color: var(--danger); background: var(--danger-soft); }
+    .p7-arrow { color: var(--muted); font-weight: 800; }
+    .p7-smlog { margin-top: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-height: 60px; max-height: 160px; overflow: auto; }
+    .p7-smlog div { padding: 2px 0; }
+    @media (max-width: 760px) { .p7-sm { grid-template-columns: 1fr; } .p7-arrow { display: none; } .p7-state-ret { grid-column: auto; } }
+
+    /* simulator */
+    .p7-sim { display: grid; grid-template-columns: 240px 1fr; gap: 20px; }
+    .p7-sim-form { display: grid; gap: 10px; align-content: start; }
+    .p7-sim-form label { display: grid; gap: 4px; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+    .p7-sim-form select, .p7-sim-form input { font: inherit; font-size: 0.86rem; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+    .p7-sim-msg { font-size: 0.8rem; min-height: 1.2em; }
+    .p7-sim-msg.err { color: var(--danger); } .p7-sim-msg.ok { color: var(--success); }
+    .p7-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 170px; }
+    .p7-day { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
+    .p7-day .track { flex: 1; width: 100%; max-width: 40px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column-reverse; overflow: hidden; }
+    .p7-day .seg { transition: height .4s cubic-bezier(.22,1,.36,1); }
+    .p7-day .seg.m { background: #0f766e; } .p7-day .seg.n { background: #f59e0b; }
+    .p7-day small { font-size: 0.7rem; color: var(--muted); font-weight: 700; }
+    .p7-day b { font-size: 0.76rem; }
+    .p7-totals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px; }
+    .p7-totals div { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+    .p7-totals b { display: block; font-size: 1.15rem; color: var(--text); }
+    @media (max-width: 760px) { .p7-sim { grid-template-columns: 1fr; } .p7-totals { grid-template-columns: repeat(2, 1fr); } }
+
+    /* schema + files + next */
+    .p7-er { display: grid; gap: 6px; }
+    .p7-er-t { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 0.78rem; }
+    .p7-er-t b { display: block; background: var(--orbit-ink); color: #5eead4; padding: 6px 10px; font-family: ui-monospace, Consolas, monospace; }
+    .p7-er-t span { display: block; padding: 4px 10px; border-top: 1px solid var(--border); font-family: ui-monospace, Consolas, monospace; }
+    .p7-er-link { text-align: center; font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+    .p7-note { font-size: 0.82rem; color: var(--muted); margin-top: 12px; line-height: 1.55; }
+    .p7-files { display: grid; gap: 8px; }
+    .p7-files div { display: grid; grid-template-columns: minmax(0, 190px) 1fr; gap: 10px; font-size: 0.8rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .p7-files span { color: var(--muted); }
+    .p7-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+    .p7-next div { border: 1px solid var(--border); border-left: 3px solid var(--sun); border-radius: 10px; padding: 12px 14px; }
+    .p7-next b { display: block; font-size: 0.9rem; margin-bottom: 3px; }
+    .p7-next span { font-size: 0.82rem; color: var(--muted); }
+
+    /* ==================== Phase 8 ==================== */
+    .tab-btn.p8-tab { border-color: #b8901c; color: #8a6a12; }
+    .tab-btn.p8-tab.active { background: #1e2430; color: #f2c744; border-color: #1e2430; box-shadow: none; }
+    .p8-hero { display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+    .p8-hero h2 { font-size: 1.35rem; margin-bottom: 8px; max-width: 34ch; }
+    .p8-hero p { color: var(--muted); font-size: 0.92rem; max-width: 66ch; }
+    .p8-mini { display: grid; gap: 10px; justify-items: start; }
+    .p8-mini-card { display: grid; grid-template-columns: repeat(4, 74px); border-radius: 10px; overflow: hidden; border: 1px solid #d3d8df; background: #f7f8fa; color: #1e2430; transition: background .25s, color .25s, border-color .25s; }
+    .p8-mini-card > div { padding: 8px 10px; border-left: 1px dashed #bcc4ce; display: grid; gap: 1px; }
+    .p8-mini-card > div:first-child { border-left: 0; }
+    .p8-mini-card b { font-size: 0.75rem; }
+    .p8-mini-card small { font-size: 0.66rem; color: #596374; }
+    .p8-mini-card em { font-style: normal; font-weight: 800; font-size: 1.5rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .p8-mini-card em.zero { color: #bcc4ce; }
+    .p8-mini-card .today { background: #fbf0c7; box-shadow: inset 0 3px 0 #f2c744; }
+    .p8-mini-card .total { background: #1e2430; color: #eef1f4; border-left: 0; }
+    .p8-mini-card .total small { color: #a9b2c0; }
+    .p8-mini-card .total em { color: #f2c744; }
+    .p8-mini[data-mode="dark"] .p8-mini-card { background: #1b1f26; color: #e4e7ec; border-color: #2c323c; }
+    .p8-mini[data-mode="dark"] .p8-mini-card > div { border-left-color: #3b424e; }
+    .p8-mini[data-mode="dark"] .p8-mini-card small { color: #9aa3b2; }
+    .p8-mini[data-mode="dark"] .p8-mini-card em.zero { color: #3b424e; }
+    .p8-mini[data-mode="dark"] .p8-mini-card .today { background: rgba(245,207,78,.13); box-shadow: inset 0 3px 0 #f5cf4e; }
+    .p8-mini[data-mode="dark"] .p8-mini-card .total { background: #0c0e12; }
+    .p8-mini[data-mode="dark"] .p8-mini-card .total em { color: #f5cf4e; }
+    .p8-table-wrap { overflow-x: auto; }
+    .p8-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    .p8-table th { text-align: left; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .p8-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .p8-table tr:last-child td { border-bottom: 0; }
+    .p8-table td.ok { color: var(--success); font-weight: 700; white-space: nowrap; }
+    .p8-swatches { display: grid; gap: 8px; }
+    .p8-swatches div { display: grid; grid-template-columns: 22px 22px 70px 1fr; gap: 8px; align-items: center; font-size: 0.84rem; }
+    .p8-swatches i { width: 22px; height: 22px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(127,127,127,.35); }
+    .p8-swatches span { color: var(--muted); }
+    .p8-note { font-size: 0.82rem; color: var(--muted); margin-top: 12px; }
+    .p8-h3 { font-size: 1rem; margin: 18px 0 8px; }
+    .p8-label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; }
+    .p8-pw { position: relative; max-width: 320px; }
+    .p8-pw input { width: 100%; font: inherit; padding: 8px 70px 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+    .p8-pw button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font: inherit; font-size: 0.78rem; font-weight: 700; border: 0; background: transparent; color: var(--muted); padding: 4px 8px; border-radius: 5px; cursor: pointer; }
+    .p8-pw button[aria-pressed="true"] { color: var(--text); }
+    .p8-caps { font-size: 0.8rem; color: var(--warn); margin-top: 6px; }
+    .p8-caps[hidden] { display: none; }
+    .p8-list { margin-top: 12px; padding-left: 18px; display: grid; gap: 6px; font-size: 0.86rem; }
   </style>
 </head>
 <body>
@@ -302,8 +510,8 @@
   <!-- Header -->
   <header class="topbar">
     <div>
-      <h1>HR Portal — Animated Code Walkthrough</h1>
-      <p>Interactive visual guide to how your Spring Boot 4 codebase runs across Phases 0–6</p>
+      <h1>Orbit: Animated Portal Walkthrough</h1>
+      <p>Interactive visual guide to how the Orbit employee lifecycle portal (formerly “HR Portal”) works across Phases 0-8</p>
     </div>
     <div class="topbar-right">
       <div class="roadmap" title="Completed phases">
@@ -313,7 +521,9 @@
         <span class="phase-pill done">P3 Leave</span>
         <span class="phase-pill done">P4 Onboard</span>
         <span class="phase-pill done">P5 Offboard</span>
-        <span class="phase-pill current">P6 Polish</span>
+        <span class="phase-pill done">P6 Polish</span>
+        <span class="phase-pill done">P7 Orbit UI + Timesheets</span>
+        <span class="phase-pill current">P8 Time card + dark mode + QA</span>
       </div>
       <button class="btn" id="themeToggle">🌙 Dark Mode</button>
     </div>
@@ -327,7 +537,9 @@
     <button class="tab-btn" data-tab="p3">Phase 3 · Leave Management</button>
     <button class="tab-btn" data-tab="p4">Phase 4 · Onboarding</button>
     <button class="tab-btn" data-tab="p5">Phase 5 · Offboarding</button>
-    <button class="tab-btn active" data-tab="p6">Phase 6 · Polish (Dashboards, Audit &amp; Mail)</button>
+    <button class="tab-btn" data-tab="p6">Phase 6 · Polish (Dashboards, Audit &amp; Mail)</button>
+    <button class="tab-btn p7-tab" data-tab="p7">Phase 7 · Orbit Revamp &amp; Timesheets</button>
+    <button class="tab-btn p8-tab active" data-tab="p8">Phase 8 · Time card, dark mode &amp; QA</button>
     <button class="tab-btn" data-tab="map">Database ER &amp; File Map</button>
   </nav>
 
@@ -1145,7 +1357,7 @@
   </section>
 
   <!-- ==================== TAB 7: PHASE 6 (POLISH) ==================== -->
-  <section id="tab-p6" class="panel active">
+  <section id="tab-p6" class="panel">
     <div class="card">
       <div class="card-header">
         <div>
@@ -1271,6 +1483,413 @@
           <div class="sm-log" id="p6-mail-log"></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB: PHASE 7 — ORBIT REVAMP ==================== -->
+  <section id="tab-p7" class="panel">
+
+    <div class="card p7-hero">
+      <div>
+        <div class="p7-eyebrow">Phase 7 · UI/UX revamp + weekly timesheets</div>
+        <h2>From “HR Portal” to <span class="p7-brand">Orbit</span>: one portal for the whole employee journey</h2>
+        <p>The project grew from an internship CRUD API into a full onboarding-to-offboarding system that both HR and employees use. Phase 7 renames it, rebuilds the interface around the two audiences, and adds the timesheet that payroll depends on. Everything below is interactive.</p>
+      </div>
+      <div class="p7-hero-stats">
+        <div><b>1</b><span>name, set in config</span></div>
+        <div><b>2</b><span>login audiences</span></div>
+        <div><b>3</b><span>new tables (V7)</span></div>
+        <div><b>100</b><span>tests passing</span></div>
+      </div>
+    </div>
+
+    <!-- ===== Change log ===== -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>What changed, and why</h2>
+          <p>Click a change to see the reasoning and the exact files it touched.</p>
+        </div>
+      </div>
+      <div class="p7-changes" id="p7-changes"></div>
+      <div class="p7-change-detail" id="p7-change-detail"></div>
+    </div>
+
+    <!-- ===== Split login demo ===== -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>The split sign-in: click a side</h2>
+          <p>Picking a side grows that pane and reveals its form, while the other side folds into a rail you can click to switch. Both forms post to the same Spring Security <code>/login</code>; the account's role still decides where you land.</p>
+        </div>
+        <button class="btn" id="p7-login-reset">↺ Reset</button>
+      </div>
+      <div class="p7-login" id="p7-login" data-active="">
+        <div class="p7-pane p7-pane-hr" data-side="hr">
+          <div class="p7-rail">People Team ‹</div>
+          <div class="p7-pane-body">
+            <span class="p7-chip p7-chip-hr">PEOPLE TEAM · HR</span>
+            <h3>Run the whole employee journey.</h3>
+            <p>Onboarding, approvals, exits.</p>
+            <div class="p7-fakeform">
+              <div class="p7-input">you@company.com</div>
+              <div class="p7-input">••••••••</div>
+              <div class="p7-btn p7-btn-hr">Sign in to People Team</div>
+            </div>
+            <div class="p7-cta p7-cta-hr">Continue as People Team →</div>
+          </div>
+        </div>
+        <div class="p7-pane p7-pane-emp" data-side="emp">
+          <div class="p7-rail">› Employee</div>
+          <div class="p7-pane-body">
+            <span class="p7-chip p7-chip-emp">EMPLOYEE</span>
+            <h3>Your work life, in one orbit.</h3>
+            <p>Timesheet, leave, checklists.</p>
+            <div class="p7-fakeform">
+              <div class="p7-input">you@company.com</div>
+              <div class="p7-input">••••••••</div>
+              <div class="p7-btn p7-btn-emp">Sign in to my portal</div>
+            </div>
+            <div class="p7-cta p7-cta-emp">Continue as Employee →</div>
+          </div>
+        </div>
+      </div>
+      <div class="p7-why">
+        <b>Why:</b> the old page was one generic card, so HR and employees got the same screen and copy. Splitting it tells each audience, before they sign in, what the portal does for <i>them</i>. The chosen side is kept in <code>sessionStorage</code>, so a wrong password or sign-out brings you back to the same side, and <code>/login?portal=hr</code> deep-links straight to it. Only the active form is focusable (<code>inert</code> on the other), and <kbd>Esc</kbd> resets the choice.
+      </div>
+    </div>
+
+    <!-- ===== Before / After ===== -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Before → After</h2>
+          <p>Flip between the old and new versions of each screen.</p>
+        </div>
+        <div class="p7-seg" id="p7-ba-toggle">
+          <button data-ba="before">Before</button>
+          <button data-ba="after" class="on">After</button>
+        </div>
+      </div>
+      <div class="controls-row" id="p7-ba-tabs">
+        <button class="btn selected" data-screen="dir">Employee directory</button>
+        <button class="btn" data-screen="nav">Navigation</button>
+        <button class="btn" data-screen="dash">Dashboards</button>
+      </div>
+
+      <!-- Directory -->
+      <div class="p7-screen" data-screen="dir">
+        <div class="p7-frame" data-ba="before">
+          <div class="p7-frame-title">Employee Directory: 10 columns, horizontal scroll</div>
+          <div class="p7-oldtable">
+            <table>
+              <thead><tr><th>Actions</th><th>Code</th><th>Name</th><th>Email</th><th>Phone</th><th>Department</th><th>Designation</th><th>Salary</th><th>Joining</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td><i>View</i> <i>Edit</i> <i class="d">Deactivate</i></td><td>101</td><td>Aarav Sharma</td><td>aarav@company.com</td><td>9876543210</td><td>Engineering</td><td>Backend Engineer</td><td>85,000.00</td><td>2025-01-15</td><td><span class="p7-b p7-b-a">Active</span></td></tr>
+                <tr><td><i>View</i></td><td>79</td><td>Meera Kapoor</td><td>meera@…</td><td>9876500002</td><td>Engineering</td><td>Java Full Stack Engineer</td><td>75,000.00</td><td>2025-06-02</td><td><span class="p7-b p7-b-x">Exited</span></td></tr>
+                <tr><td><i>View</i> <i>Edit</i> <i class="d">Deactivate</i></td><td>78</td><td>Rohan Verma</td><td>rohan@…</td><td>9876500003</td><td>Engineering</td><td>Frontend Dev</td><td>50,000.00</td><td>2025-03-11</td><td><span class="p7-b p7-b-a">Active</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="p7-issues">
+            <li>Salary and phone exposed on a list screen anyone can glance at</li>
+            <li>The status column, the thing HR scans for, is the last one off-screen</li>
+            <li>A destructive “Deactivate” sits one mis-click away on every row</li>
+          </ul>
+        </div>
+        <div class="p7-frame" data-ba="after">
+          <div class="p7-frame-title">Name + status only, with status filters. Details on click.</div>
+          <div class="p7-chips"><span class="on">All 4</span><span>Onboarding 0</span><span>Active 2</span><span>Notice 0</span><span>Exited 2</span></div>
+          <div class="p7-dirlist">
+            <div><i class="p7-av" style="background:#b45309">AS</i><b>Aarav Sharma</b><span class="p7-b p7-b-a">● Active</span><em>›</em></div>
+            <div><i class="p7-av" style="background:#4338ca">MK</i><b>Meera Kapoor</b><span class="p7-b p7-b-x">● Exited</span><em>›</em></div>
+            <div><i class="p7-av" style="background:#be185d">TS</i><b>Tara Sen</b><span class="p7-b p7-b-x">● Exited</span><em>›</em></div>
+            <div><i class="p7-av" style="background:#0369a1">RV</i><b>Rohan Verma</b><span class="p7-b p7-b-a">● Active</span><em>›</em></div>
+          </div>
+          <ul class="p7-wins">
+            <li>Scannable in one glance; the whole row is the click target</li>
+            <li>Status chips with live counts replace scrolling to find, say, everyone on notice</li>
+            <li>Salary, contact, lifecycle moves, <b>hours logged this month</b> and the guarded “Deactivate” live on the profile page</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="p7-screen" data-screen="nav" hidden>
+        <div class="p7-frame" data-ba="before">
+          <div class="p7-frame-title">Top navbar: 8 HR links in one wrapping row</div>
+          <div class="p7-oldnav">
+            <b>HR Portal</b>
+            <span>Dashboard</span><span>Employees</span><span>Leave Queue</span><span>Holidays</span><span>Leave Types &amp; Balances</span><span>Onboarding</span><span>Offboarding</span><span>Audit Log</span>
+            <div class="p7-oldnav-right">hr@company.com <span class="p7-b p7-b-o">HR</span> <i>Change Password</i> <i>Logout</i></div>
+          </div>
+          <ul class="p7-issues">
+            <li>No grouping, so adding timesheets &amp; projects would push it to three lines</li>
+            <li>No “you are here” highlight</li>
+            <li>Templates pages (onboarding/exit) were unreachable from the nav</li>
+          </ul>
+        </div>
+        <div class="p7-frame" data-ba="after">
+          <div class="p7-frame-title">Grouped sidebar with active state, slides in on mobile</div>
+          <div class="p7-side">
+            <div class="p7-side-brand"><i></i>Orbit<small>Employee Lifecycle Portal</small></div>
+            <div class="p7-side-link on">Overview</div>
+            <div class="p7-side-sec">People</div>
+            <div class="p7-side-link">Employee Directory</div><div class="p7-side-link">Onboarding</div><div class="p7-side-link">Offboarding</div>
+            <div class="p7-side-sec">Time &amp; Leave</div>
+            <div class="p7-side-link new">Timesheets</div><div class="p7-side-link">Leave Requests</div><div class="p7-side-link">Holidays</div><div class="p7-side-link">Leave Types &amp; Balances</div>
+            <div class="p7-side-sec">Admin</div>
+            <div class="p7-side-link new">Projects</div><div class="p7-side-link">Onboarding Templates</div><div class="p7-side-link">Exit Templates</div><div class="p7-side-link">Audit Log</div>
+          </div>
+          <ul class="p7-wins">
+            <li>Grouped by the job HR is doing: people, time, admin</li>
+            <li>Still the <code>fragments/navbar :: navbar</code> fragment, so all ~25 pages got it without edits</li>
+            <li>Active link computed from <code>currentPath</code> exposed by <code>GlobalViewModelAdvice</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Dashboards -->
+      <div class="p7-screen" data-screen="dash" hidden>
+        <div class="p7-frame" data-ba="before">
+          <div class="p7-frame-title">7 equal KPI tiles + two tables</div>
+          <div class="p7-oldkpis"><span>Total 4</span><span>Active 2</span><span>Onboarding 0</span><span>Notice 0</span><span>Exited 2</span><span>Pending leaves 0</span><span>Open separations 0</span></div>
+          <div class="p7-oldtables"><div>Upcoming Holidays (table)</div><div>Recent Audit Activity (4-column table)</div></div>
+          <ul class="p7-issues">
+            <li>Every number has equal weight: nothing says <i>what needs doing</i></li>
+            <li>The employee dashboard opened with 4 link cards and pushed real data below the fold</li>
+          </ul>
+        </div>
+        <div class="p7-frame" data-ba="after">
+          <div class="p7-frame-title">HR: greeting → “needs your attention” → workforce &amp; hours. Employee: this week first.</div>
+          <div class="p7-newdash">
+            <div class="p7-nd-hero">Good evening, People Team <small>2 items need your attention</small></div>
+            <div class="p7-nd-row">
+              <div class="p7-nd-attn">
+                <div><b>2</b> Leave requests to decide</div>
+                <div><b>1</b> Timesheets awaiting approval</div>
+                <div class="ok"><b>0</b> Open separations</div>
+              </div>
+              <div class="p7-nd-side">
+                <div class="p7-nd-bar"><i style="flex:2;background:#16a34a"></i><i style="flex:1;background:#3b82f6"></i><i style="flex:2;background:#94a3b8"></i></div>
+                <small>Workforce mix</small>
+                <div class="p7-nd-bar"><i style="flex:6.5;background:#0f766e"></i><i style="flex:8;background:#f59e0b"></i></div>
+                <small>Monetized vs non-monetized hours</small>
+              </div>
+            </div>
+          </div>
+          <ul class="p7-wins">
+            <li>Action queue first, with counts turning green when clear</li>
+            <li>Stacked bars show composition at a glance instead of 5 separate numbers</li>
+            <li>Employee home leads with a Mon–Sun hours chart and a 40h progress bar</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Timesheet workflow ===== -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Timesheet approval workflow</h2>
+          <p>Modelled on corporate weekly time entry (myTE / Krowd style): one sheet per employee per week, locked while HR reviews it. Drive the state machine yourself.</p>
+        </div>
+        <button class="btn" id="p7-sm-reset">↺ Reset</button>
+      </div>
+      <div class="p7-sm">
+        <div class="p7-state" data-state="DRAFT">DRAFT<small>employee editing</small></div>
+        <div class="p7-arrow">→</div>
+        <div class="p7-state" data-state="SUBMITTED">SUBMITTED<small>locked · HR queue</small></div>
+        <div class="p7-arrow">→</div>
+        <div class="p7-state" data-state="APPROVED">APPROVED<small>final · counts for payroll</small></div>
+        <div class="p7-state p7-state-ret" data-state="REJECTED">RETURNED<small>comment required · editable</small></div>
+      </div>
+      <div class="controls-row" id="p7-sm-actions" style="margin-top:14px"></div>
+      <div class="p7-smlog" id="p7-smlog"></div>
+    </div>
+
+    <!-- ===== Timesheet simulator ===== -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Try the timesheet rules</h2>
+          <p>The same validation as <code>TimesheetService.addMyEntry</code>: quarter-hour steps, 0.25–24h per entry, at most 24h in one day. The totals are split the two ways payroll needs.</p>
+        </div>
+      </div>
+      <div class="p7-sim">
+        <div class="p7-sim-form">
+          <label>Day<select id="p7-day"><option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option><option>Sat</option><option>Sun</option></select></label>
+          <label>Hours<input id="p7-hours" type="number" step="0.25" value="8"></label>
+          <label>Where<select id="p7-loc"><option value="ON_SITE">On-site</option><option value="WFH">WFH</option></select></label>
+          <label>Billing<select id="p7-bill"><option value="MONETIZED">Monetized</option><option value="NON_MONETIZED">Non-monetized (intern / bench)</option></select></label>
+          <button class="btn btn-primary" id="p7-add">+ Add entry</button>
+          <div class="p7-sim-msg" id="p7-sim-msg"></div>
+        </div>
+        <div>
+          <div class="p7-week" id="p7-week"></div>
+          <div class="p7-totals" id="p7-totals"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Data model + request flow ===== -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><div><h2>V7 schema</h2><p><code>V7__create_timesheet_tables.sql</code> (Flyway, validated by Hibernate)</p></div></div>
+        <div class="p7-er">
+          <div class="p7-er-t"><b>project</b><span>id PK</span><span>code UK</span><span>name, client_name</span><span>default_billing_type</span><span>active</span></div>
+          <div class="p7-er-link">1 ─< many</div>
+          <div class="p7-er-t"><b>timesheet</b><span>id PK</span><span>employee_id FK</span><span>week_start (Monday)</span><span>UK(employee_id, week_start)</span><span>status, submitted_at</span><span>reviewed_by FK users, reviewer_comment</span></div>
+          <div class="p7-er-link">1 ─< many (ON DELETE CASCADE)</div>
+          <div class="p7-er-t"><b>timesheet_entry</b><span>id PK</span><span>timesheet_id FK, project_id FK</span><span>work_date, hours DECIMAL(4,2)</span><span>work_location ON_SITE | WFH</span><span>billing_type MONETIZED | NON_MONETIZED</span><span>description</span></div>
+        </div>
+        <p class="p7-note">Billing type lives on each <i>entry</i> (defaulted from the project), so an intern's hours on a client project can still be non-monetized. Two internal non-monetized projects (<code>INT-BENCH</code>, <code>INT-LEARN</code>) are seeded so people can log time on day one.</p>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><h2>Where the code lives</h2><p>New package <code>employee.managment.timesheet</code></p></div></div>
+        <div class="p7-files">
+          <div><code>TimesheetService</code><span>add / delete / submit (employee), roll-up, approve / return, monthly summary, CSV export (HR). <code>@PreAuthorize</code> on every method, identity from <code>CurrentUserService</code>.</span></div>
+          <div><code>ProjectService</code><span>HR-managed charge codes, open / close.</span></div>
+          <div><code>Me/HrTimesheetPageController</code><span>Thymeleaf pages <code>/ui/me/timesheet</code>, <code>/ui/hr/timesheets</code>, <code>/ui/hr/timesheets/{id}</code>, <code>/export</code>.</span></div>
+          <div><code>Me/HrTimesheetRestController</code><span>JSON under <code>/api/me/timesheet</code>, <code>/api/hr/timesheets</code>, <code>/api/hr/projects</code>.</span></div>
+          <div><code>dto/HoursBreakdown</code><span>one record totals monetized / non-monetized / on-site / WFH everywhere.</span></div>
+          <div><code>AuditAction</code><span>+ TIMESHEET_SUBMITTED / APPROVED / REJECTED, PROJECT_CREATED / UPDATED.</span></div>
+          <div><code>GlobalViewModelAdvice</code><span>brand name + current path for every page.</span></div>
+          <div><code>static/css/style.css</code><span>rewritten design tokens; every old class name kept so untouched pages restyle automatically.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Suggestions ===== -->
+    <div class="card">
+      <div class="card-header"><div><h2>Suggested next steps</h2><p>Ideas that build on this phase, roughly in order of value.</p></div></div>
+      <div class="p7-next">
+        <div><b>Manager approvals</b><span>Employees already have a <code>manager_id</code>. Route timesheets and leave to the reporting manager first, with HR as fallback.</span></div>
+        <div><b>Copy last week</b><span>One click to clone last week's entries into a draft. This is the most-used button in real timesheet tools.</span></div>
+        <div><b>Leave → timesheet</b><span>Pre-fill approved leave days and holidays as zero-hour “Leave” lines so weeks reconcile automatically.</span></div>
+        <div><b>Reminders</b><span>A scheduled job that emails anyone with no submitted sheet by Friday evening (the mail service already exists).</span></div>
+        <div><b>Monthly payroll export</b><span>Approved monetized hours × an hourly rate per employee, exported per pay period.</span></div>
+        <div><b>Dark mode</b><span>The new CSS is token-based, so a dark theme is mostly a second set of variables.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB: PHASE 8 (time card redesign, dark mode, QA) ==================== -->
+  <section id="tab-p8" class="panel active">
+
+    <div class="card p8-hero">
+      <div>
+        <h2>Phase 8: the time card redesign, dark mode and a full QA pass</h2>
+        <p>The Phase 7 interface worked but looked generated. This phase rebuilt the visual language around the product's own core object, the weekly time card. It also added dark mode and a password reveal, and tested every feature's edge cases through the real forms.</p>
+      </div>
+      <div class="p8-mini" id="p8-mini" data-mode="light" aria-label="Live time card preview">
+        <div class="p8-mini-card">
+          <div><b>Mon</b><small>30 Nov</small><em>8</em></div>
+          <div><b>Tue</b><small>1 Dec</small><em>6.5</em></div>
+          <div class="today"><b>Today</b><small>2 Dec</small><em class="zero">0</em></div>
+          <div class="total"><b>Week</b><small>of 40 h</small><em>14.5</em></div>
+        </div>
+        <button class="btn" id="p8-mode">Preview dark mode</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>What made Phase 7 look generated</h2>
+          <p>An audit against the frontend-design and design-taste skills. Each line is a pattern that appears on generated sites regardless of subject.</p>
+        </div>
+      </div>
+      <div class="p8-table-wrap">
+        <table class="p8-table">
+          <thead><tr><th>Phase 7 pattern</th><th>Where</th><th>Phase 8 replacement</th></tr></thead>
+          <tbody>
+            <tr><td>Inter font, ink navy plus one bright teal, radial gradient washes</td><td>everywhere</td><td>Bricolage Grotesque (narrow) for titles and hour figures, Geist for interface text, graphite on steel with one signal-yellow accent, no gradients</td></tr>
+            <tr><td>Uppercase tracked label above every heading</td><td>8 pages</td><td>Removed. The page title stands alone; sidebar groups use sentence case</td></tr>
+            <tr><td>Middle dots joining meta text ("Intern · Engineering · #901")</td><td>30+ strings</td><td>Plain sentences: "Software Intern in Engineering"</td></tr>
+            <tr><td>Em and en dashes in copy, arrows glued to buttons</td><td>11 pages</td><td>Removed. Buttons say exactly what happens: "Submit week", "Approve hours"</td></tr>
+            <tr><td>Every block an identical rounded card with the same shadow</td><td>everywhere</td><td>Flat panels on hairlines. Shadows only on overlays (mobile menu)</td></tr>
+            <tr><td>KPI tiles with an icon pinned in the corner</td><td>dashboards</td><td>One figure strip: numbers divided by vertical rules, each a link</td></tr>
+            <tr><td>Dark gradient greeting banner</td><td>both dashboards</td><td>A plain greeting line; the employee home leads with the time card</td></tr>
+            <tr><td>Hand-drawn SVG icons, emoji</td><td>sidebar, docs</td><td>Phosphor icons, one family, one weight</td></tr>
+            <tr><td>Hard-coded hex colours inside templates</td><td>14 templates</td><td>All colours are tokens, so dark mode covers every page</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><div><h2>Design tokens</h2><p>One accent, locked. Status colours only appear inside status badges.</p></div></div>
+        <div class="p8-swatches">
+          <div><i style="background:#e7eaee"></i><i style="background:#14171c"></i><b>ground</b><span>page background</span></div>
+          <div><i style="background:#f7f8fa"></i><i style="background:#1b1f26"></i><b>paper</b><span>panels</span></div>
+          <div><i style="background:#1e2430"></i><i style="background:#e4e7ec"></i><b>ink</b><span>text, primary buttons</span></div>
+          <div><i style="background:#596374"></i><i style="background:#9aa3b2"></i><b>muted</b><span>secondary text</span></div>
+          <div><i style="background:#d3d8df"></i><i style="background:#2c323c"></i><b>rule</b><span>hairlines</span></div>
+          <div><i style="background:#f2c744"></i><i style="background:#f5cf4e"></i><b>stamp</b><span>today, active, needs attention</span></div>
+        </div>
+        <p class="p8-note">Left swatch light, right swatch dark. Shapes follow one rule: 6px controls, 10px panels, pills only for chips and badges.</p>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><h2>Show password and Caps Lock</h2><p>Every password field (sign-in and change password) now has a reveal button.</p></div></div>
+        <label class="p8-label" for="p8-pw">Password</label>
+        <div class="p8-pw">
+          <input id="p8-pw" type="password" value="Example@2026" autocomplete="off">
+          <button type="button" id="p8-eye" aria-pressed="false" aria-label="Show password">Show</button>
+        </div>
+        <p class="p8-caps" id="p8-caps" hidden>Caps Lock is on</p>
+        <ul class="p8-list">
+          <li>A real <code>button</code> with <code>aria-pressed</code>; its label switches between "Show password" and "Hide password".</li>
+          <li>Keeps focus and cursor position when toggling.</li>
+          <li>Caps Lock warning from <code>getModifierState</code>, announced politely to screen readers. Type in the box above with Caps Lock on.</li>
+          <li>Shared in <code>static/js/orbit.js</code>, so any future password field gets it with one attribute.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div><h2>Dark mode</h2><p>Follows the system by default. The sidebar and sign-in page have a toggle that cycles System, Light and Dark.</p></div></div>
+      <ul class="p8-list">
+        <li>Tokens on <code>:root</code>; dark values under <code>prefers-color-scheme: dark</code> (unless the user picked light) and under <code>[data-theme="dark"]</code>.</li>
+        <li>An inline script in <code>fragments/head.html</code> applies the saved choice before the first paint, so there is no light flash.</li>
+        <li>The choice is saved in <code>localStorage</code> and wrapped in try/catch, so private windows still work and simply follow the system.</li>
+        <li>The time card's total column uses its own inverse surface so the yellow figure keeps its contrast in both themes.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div><h2>QA: what was tested</h2><p>Automated through the real Thymeleaf forms (<code>UiFlowsIntegrationTest</code>), plus a manual browser pass for both roles, both themes, desktop and phone width.</p></div></div>
+      <div class="p8-table-wrap">
+        <table class="p8-table">
+          <thead><tr><th>Area</th><th>Edge cases covered</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td>Sign-in</td><td>wrong password, unknown email, missing CSRF token, sign-out then protected page, reveal button present</td><td class="ok">Pass</td></tr>
+            <tr><td>Passwords</td><td>too short, mismatched confirmation, wrong current password, successful change then sign-in with the new one</td><td class="ok">Pass</td></tr>
+            <tr><td>Employees</td><td>all fields blank, bad email and phone, future joining date, duplicate code and email, illegal status move, invalid status value, deactivate then edit, unknown id</td><td class="ok">Pass</td></tr>
+            <tr><td>Directory</td><td>name and status only (no salary), status filter, filter plus search with no match, <code>?status=FOO</code></td><td class="ok">Pass after fix</td></tr>
+            <tr><td>Leave</td><td>blank and duplicate leave type, duplicate holiday date, negative allocation, past and reversed dates, over balance, reject without reason, cancel after approval</td><td class="ok">Pass after fix</td></tr>
+            <tr><td>Checklists and exits</td><td>blank template titles, last day in the past, second open resignation, accept without a last day, reject without a comment, employee on HR pages</td><td class="ok">Pass after fix</td></tr>
+            <tr><td>Timesheets</td><td>submit empty week, <code>?week=abc</code>, future week view and booking, missing project and hours, HTML in notes (escaped), missing CSRF, delete while draft and after submit, HR pages as employee, return without reason, unknown sheet, exited employee</td><td class="ok">Pass after fix</td></tr>
+            <tr><td>Projects</td><td>invalid code pattern, blank fields, duplicate code (case-insensitive), closed project hidden and refused</td><td class="ok">Pass</td></tr>
+            <tr><td>All pages</td><td>render with an empty database for both roles, load the theme assets, audit-log filters, unknown URL</td><td class="ok">Pass after fix</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 class="p8-h3">Bugs found and fixed</h3>
+      <div class="p8-table-wrap">
+        <table class="p8-table">
+          <thead><tr><th>Bug</th><th>Cause</th><th>Fix</th></tr></thead>
+          <tbody>
+            <tr><td>A hand-edited link such as <code>?week=abc</code> or <code>?status=FOO</code> showed Spring's raw error page</td><td>No handler for parameter type mismatches or missing parameters</td><td><code>UiExceptionHandler</code> renders a styled 400 page. <code>GlobalExceptionHandler</code> returns JSON 400 and now takes priority for API calls</td></tr>
+            <tr><td>Unknown URLs showed the Whitelabel error page</td><td>No root <code>error.html</code> template</td><td>New <code>templates/error.html</code> with plain-language messages per status code</td></tr>
+            <tr><td>A negative leave allocation said only "Please provide valid employee, leave type, year, and allocated days"</td><td>Field errors were replaced by one generic message</td><td>The message now lists the real problem, for example "Allocated days cannot be negative"</td></tr>
+            <tr><td>"Caps Lock is on" showed all the time (caught during the redesign)</td><td>Component <code>display:flex</code> overrode the <code>hidden</code> attribute</td><td>Global <code>[hidden]{display:none!important}</code></td></tr>
+            <tr><td>Yellow week total unreadable in dark mode (caught during the redesign)</td><td>Total column reused the ink colour, which turns light in dark mode</td><td>New inverse-surface tokens</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="p8-note">Test count: 100 before this phase, 108 after. All passing.</p>
     </div>
   </section>
 
@@ -2292,6 +2911,194 @@
   });
 
   renderFiles("all");
+</script>
+
+<script>
+  // ==================== Phase 7: Orbit revamp ====================
+  (function () {
+    // ---- change log ----
+    const changes = [
+      { ic: "", t: "Renamed to Orbit", s: "Universal, configurable brand",
+        what: ["“HR Portal” → <b>Orbit · Employee Lifecycle Portal</b> in every page title, the sidebar, login and welcome email",
+               "Name lives in <code>app.brand.name</code> / <code>APP_BRAND_NAME</code>, so it can be renamed again without touching templates",
+               "Java packages and folder names are unchanged to avoid a risky refactor"],
+        why: ["The app serves employees as much as HR; “HR Portal” told employees it wasn't for them",
+              "Orbit matches the product: an employee's journey circles from first day to exit"],
+        files: ["application.yaml", "GlobalViewModelAdvice.java", "fragments/navbar.html", "pom.xml", "EmailNotificationService.java", "all page &lt;title&gt;s"] },
+      { ic: "", t: "Design system + sidebar", s: "Tokens, Inter, grouped nav",
+        what: ["<code>style.css</code> rewritten on design tokens: deep-ink + teal brand, warm amber accent, Inter type, softer cards",
+               "Top navbar → fixed, grouped sidebar (People / Time &amp; Leave / Admin) with active highlight and user card",
+               "Off-canvas sidebar + top bar below 960px; respects <code>prefers-reduced-motion</code>"],
+        why: ["Nav had outgrown one row, and the new Timesheets/Projects pages needed a home",
+              "Every legacy class name was kept, so all 20+ existing pages restyled without edits"],
+        files: ["static/css/style.css", "fragments/navbar.html", "GlobalViewModelAdvice.java"] },
+      { ic: "", t: "Split login", s: "HR side / Employee side",
+        what: ["Two full-height panes: People Team (dark) and Employee (warm). Clicking one expands it and reveals its form",
+               "The inactive side collapses into a vertical “switch” rail; <kbd>Esc</kbd> resets",
+               "Side remembered across failed logins / sign-out; <code>?portal=hr|emp</code> deep-links"],
+        why: ["Tells each audience what the portal does for them before they sign in",
+              "No security change: both forms post to the same <code>/login</code>, and the role decides the landing page"],
+        files: ["templates/auth/login.html", "style.css (.login-*)"] },
+      { ic: "", t: "Dashboards", s: "Action-first HR, week-first employee",
+        what: ["HR: greeting hero, KPI tiles, “Needs your attention” queue, workforce stacked bar, this week's monetized vs non-monetized hours, holiday tiles, activity timeline",
+               "Employee: greeting + status, this week's timesheet (Mon–Sun bars, 40h progress), leave balances, onboarding progress, exit status only if open"],
+        why: ["Seven equal-weight numbers didn't say what to do next",
+              "Employees' most frequent task (time entry) is now one click from home"],
+        files: ["hr/dashboard.html", "me/dashboard.html", "HrDashboardPageController.java", "EmployeePortalController.java"] },
+      { ic: "", t: "Slim directory", s: "Name + status, details on click",
+        what: ["Directory shows only avatar, name and lifecycle status, and the whole row is clickable",
+               "Status filter chips with live counts; search keeps the selected filter",
+               "Profile page regrouped into Employment / Contact / Lifecycle / Deactivate cards + <b>hours logged this month</b>"],
+        why: ["The 10-column table scrolled sideways and put salary on a list screen",
+              "Destructive Deactivate moved off every row to a guarded card on the profile"],
+        files: ["employees/list.html", "employees/view.html", "HrEmployeePageController.java"] },
+      { ic: "", t: "Weekly timesheets", s: "Hours · project · on-site/WFH · monetized",
+        what: ["Employees log date, project, hours (¼h steps), on-site or WFH, monetized or non-monetized, and notes, then submit the week",
+               "HR weekly roll-up per employee, review page with approve / return-with-comment, CSV export for payroll",
+               "HR-managed Projects (charge codes) with a default billing type; closed projects can't take new hours"],
+        why: ["Payroll needs approved hours split by monetized vs non-monetized (e.g. unpaid interns)",
+              "Same weekly submit → approve rhythm as corporate time-entry tools"],
+        files: ["V7__create_timesheet_tables.sql", "timesheet/*", "me/timesheet.html", "hr/timesheets.html", "hr/timesheet-detail.html", "hr/projects.html"] }
+    ];
+    const box = document.getElementById("p7-changes");
+    const detail = document.getElementById("p7-change-detail");
+    function showChange(i) {
+      [...box.children].forEach((b, j) => b.classList.toggle("on", i === j));
+      const c = changes[i];
+      detail.innerHTML =
+        "<div><h4>What</h4><ul>" + c.what.map(x => "<li>" + x + "</li>").join("") + "</ul></div>" +
+        "<div><h4>Why</h4><ul>" + c.why.map(x => "<li>" + x + "</li>").join("") + "</ul>" +
+        "<h4 style='margin-top:12px'>Files</h4><div class='files'>" + c.files.map(f => "<code>" + f + "</code>").join("") + "</div></div>";
+    }
+    changes.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.className = "p7-change";
+      b.innerHTML = "<b>" + c.t + "</b><small>" + c.s + "</small>";
+      b.addEventListener("click", () => showChange(i));
+      box.appendChild(b);
+    });
+    showChange(0);
+
+    // ---- login demo ----
+    const login = document.getElementById("p7-login");
+    login.querySelectorAll(".p7-pane").forEach(p => p.addEventListener("click", () => login.dataset.active = p.dataset.side));
+    document.getElementById("p7-login-reset").addEventListener("click", () => login.dataset.active = "");
+
+    // ---- before / after ----
+    let ba = "after", screen = "dir";
+    function renderBA() {
+      document.querySelectorAll(".p7-screen").forEach(s => s.hidden = s.dataset.screen !== screen);
+      document.querySelectorAll(".p7-screen .p7-frame").forEach(f => f.style.display = f.dataset.ba === ba ? "" : "none");
+      document.querySelectorAll("#p7-ba-toggle button").forEach(b => b.classList.toggle("on", b.dataset.ba === ba));
+      document.querySelectorAll("#p7-ba-tabs .btn").forEach(b => b.classList.toggle("selected", b.dataset.screen === screen));
+    }
+    document.querySelectorAll("#p7-ba-toggle button").forEach(b => b.addEventListener("click", () => { ba = b.dataset.ba; renderBA(); }));
+    document.querySelectorAll("#p7-ba-tabs .btn").forEach(b => b.addEventListener("click", () => { screen = b.dataset.screen; renderBA(); }));
+    renderBA();
+
+    // ---- state machine ----
+    const transitions = {
+      DRAFT: [["Employee: Submit week", "SUBMITTED", "submitMyWeek() → status=SUBMITTED, submittedAt=now, audit TIMESHEET_SUBMITTED"]],
+      SUBMITTED: [["HR: Approve", "APPROVED", "approve() → reviewedBy=HR, audit TIMESHEET_APPROVED (hours now count for payroll)"],
+                  ["HR: Return with comment", "REJECTED", "reject(comment) → comment required (400 if blank), audit TIMESHEET_REJECTED"],
+                  ["Employee: try to add entry", null, "addMyEntry() → 409 Conflict: sheet is submitted and locked"]],
+      REJECTED: [["Employee: fix + resubmit", "SUBMITTED", "entries editable again → submitMyWeek() → SUBMITTED"]],
+      APPROVED: [["HR: approve again", null, "approve() → 409 Conflict: only SUBMITTED sheets can be reviewed"]]
+    };
+    let state = "DRAFT";
+    const log = document.getElementById("p7-smlog");
+    const actions = document.getElementById("p7-sm-actions");
+    function renderSM() {
+      document.querySelectorAll(".p7-state").forEach(s => s.classList.toggle("on", s.dataset.state === state));
+      actions.innerHTML = "";
+      transitions[state].forEach(([label, next, msg]) => {
+        const b = document.createElement("button");
+        b.className = "btn" + (next ? " btn-primary" : "");
+        b.textContent = label;
+        b.addEventListener("click", () => {
+          const line = document.createElement("div");
+          line.textContent = (next ? "✓ " : "✕ ") + msg;
+          line.style.color = next ? "" : "var(--danger)";
+          log.prepend(line);
+          if (next) { state = next; renderSM(); }
+        });
+        actions.appendChild(b);
+      });
+    }
+    document.getElementById("p7-sm-reset").addEventListener("click", () => { state = "DRAFT"; log.innerHTML = ""; renderSM(); });
+    renderSM();
+
+    // ---- simulator ----
+    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const entries = [];
+    const weekEl = document.getElementById("p7-week");
+    const totalsEl = document.getElementById("p7-totals");
+    const msg = document.getElementById("p7-sim-msg");
+    const fmt = n => String(Math.round(n * 100) / 100);
+    function renderSim() {
+      weekEl.innerHTML = days.map(d => {
+        const es = entries.filter(e => e.day === d);
+        const m = es.filter(e => e.bill === "MONETIZED").reduce((a, e) => a + e.h, 0);
+        const n = es.filter(e => e.bill !== "MONETIZED").reduce((a, e) => a + e.h, 0);
+        return "<div class='p7-day'><b>" + (m + n ? fmt(m + n) : "") + "</b><div class='track'>" +
+          "<div class='seg m' style='height:" + (m / 12 * 100) + "%'></div><div class='seg n' style='height:" + (n / 12 * 100) + "%'></div>" +
+          "</div><small>" + d + "</small></div>";
+      }).join("");
+      const sum = f => entries.filter(f).reduce((a, e) => a + e.h, 0);
+      const t = [["Total", sum(() => true)], ["Monetized", sum(e => e.bill === "MONETIZED")], ["Non-monetized", sum(e => e.bill !== "MONETIZED")],
+                 ["On-site", sum(e => e.loc === "ON_SITE")], ["WFH", sum(e => e.loc === "WFH")]];
+      totalsEl.innerHTML = t.map(([l, v]) => "<div>" + l + "<b>" + fmt(v) + "</b></div>").join("");
+    }
+    document.getElementById("p7-add").addEventListener("click", () => {
+      const day = document.getElementById("p7-day").value;
+      const h = parseFloat(document.getElementById("p7-hours").value);
+      const loc = document.getElementById("p7-loc").value;
+      const bill = document.getElementById("p7-bill").value;
+      const dayTotal = entries.filter(e => e.day === day).reduce((a, e) => a + e.h, 0);
+      let err = null;
+      if (isNaN(h) || h < 0.25 || h > 24) err = "Hours must be between 0.25 and 24";
+      else if (Math.round(h * 100) % 25 !== 0) err = "Log hours in quarter-hour steps (e.g. 1.25, 7.5, 8)";
+      else if (dayTotal + h > 24) err = "That would put " + day + " over 24 hours";
+      if (err) { msg.className = "p7-sim-msg err"; msg.textContent = "400 · " + err; return; }
+      entries.push({ day, h, loc, bill });
+      msg.className = "p7-sim-msg ok";
+      msg.textContent = "201 · Logged " + fmt(h) + "h on " + day;
+      renderSim();
+    });
+    renderSim();
+
+    // Bring the active (Phase 7) tab button into view in the scrolling tab bar
+    const activeTab = document.querySelector(".tab-btn.active");
+    if (activeTab) activeTab.parentElement.scrollLeft = activeTab.offsetLeft - 16;
+  })();
+</script>
+
+<script>
+  // ==================== Phase 8 ====================
+  (function () {
+    var mini = document.getElementById("p8-mini");
+    var modeBtn = document.getElementById("p8-mode");
+    modeBtn.addEventListener("click", function () {
+      var dark = mini.dataset.mode !== "dark";
+      mini.dataset.mode = dark ? "dark" : "light";
+      modeBtn.textContent = dark ? "Preview light mode" : "Preview dark mode";
+    });
+    var pw = document.getElementById("p8-pw");
+    var eye = document.getElementById("p8-eye");
+    var caps = document.getElementById("p8-caps");
+    eye.addEventListener("click", function () {
+      var show = pw.type === "password";
+      pw.type = show ? "text" : "password";
+      eye.setAttribute("aria-pressed", show ? "true" : "false");
+      eye.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      eye.textContent = show ? "Hide" : "Show";
+      pw.focus();
+    });
+    ["keydown", "keyup"].forEach(function (ev) {
+      pw.addEventListener(ev, function (e) { if (e.getModifierState) caps.hidden = !e.getModifierState("CapsLock"); });
+    });
+    pw.addEventListener("blur", function () { caps.hidden = true; });
+  })();
 </script>
 </body>
 </html>

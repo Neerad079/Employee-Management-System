@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resignation &amp; Separation - HR Portal</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title th:text="|Resignation &amp; Separation · ${brandName}|">Resignation &amp; Separation</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
 </head>
 <body>
 
@@ -68,8 +68,8 @@
                 <div>
                     <h3 th:text="'Current Separation Request #' + ${openDetail.separation().id()}">Current Request</h3>
                     <p th:text="'Status: ' + ${openDetail.separation().status().displayName}
-                                + ' · Requested Last Day: ' + ${openDetail.separation().requestedLastDay()}
-                                + (${openDetail.separation().approvedLastDay() != null ? ' · Approved Last Day: ' + openDetail.separation().approvedLastDay() : ''})">
+                                + '. Requested last day: ' + ${openDetail.separation().requestedLastDay()}
+                                + (${openDetail.separation().approvedLastDay() != null ? '. Approved last day: ' + openDetail.separation().approvedLastDay() : ''})">
                     </p>
                 </div>
                 <form th:action="@{/ui/me/separation/{id}/withdraw(id=${openDetail.separation().id()})}"
@@ -79,7 +79,7 @@
                 </form>
             </div>
             <div th:if="${openDetail.separation().hrComment() != null}"
-                 style="font-size: 0.85rem; color: #334155; margin-top: 6px;">
+                 style="font-size: 0.85rem; color: var(--ink-2); margin-top: 6px;">
                 <strong>HR Note:</strong> <span th:text="${openDetail.separation().hrComment()}"></span>
             </div>
         </div>
@@ -107,7 +107,7 @@
                             <td>
                                 <div style="font-weight: 600;" th:text="${task.title}"></div>
                                 <div th:if="${task.description != null}"
-                                     style="font-size: 0.78rem; color: #64748b;"
+                                     style="font-size: 0.78rem; color: var(--muted);"
                                      th:text="${task.description}"></div>
                             </td>
                             <td>
@@ -130,11 +130,11 @@
                                     <button type="submit" class="btn btn-primary btn-sm">Mark Done</button>
                                 </form>
                                 <span th:if="${task.owner.name() == 'HR' and task.status.name() == 'PENDING'}"
-                                      style="font-size: 0.78rem; color: #64748b;">Handled by HR</span>
+                                      style="font-size: 0.78rem; color: var(--muted);">Handled by HR</span>
                                 <span th:if="${task.status.name() == 'DONE'}"
-                                      style="font-size: 0.78rem; color: #b45309;">Done (awaiting closure)</span>
+                                      style="font-size: 0.78rem; color: var(--warn);">Done (awaiting closure)</span>
                                 <span th:if="${task.status.name() == 'VERIFIED'}"
-                                      style="font-size: 0.78rem; color: #15803d; font-weight: 600;">Verified</span>
+                                      style="font-size: 0.78rem; color: var(--ok); font-weight: 600;">Verified</span>
                             </td>
                         </tr>
                     </tbody>

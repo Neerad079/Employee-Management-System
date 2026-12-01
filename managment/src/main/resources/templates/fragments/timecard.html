@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  The weekly time card: seven day columns plus a total column.
+  Parameter: sheet = TimesheetWeekResponse. Bars are scaled to a 10-hour day.
+-->
+<div th:fragment="card(sheet)" class="timecard" role="table"
+     th:attr="aria-label=|Hours for the week of ${#temporals.format(sheet.weekStart(), 'd MMMM yyyy')}|">
+    <div role="row" style="display: contents;">
+        <div class="tc-day" role="cell" th:each="day : ${sheet.days()}"
+             th:classappend="|${day.weekend() ? 'is-weekend' : ''} ${day.today() ? 'is-today' : ''}|">
+            <span class="tc-name" th:text="${day.today()} ? 'Today' : ${day.dayName()}">Mon</span>
+            <span class="tc-date" th:text="${#temporals.format(day.date(), 'd MMM')}">30 Nov</span>
+            <span class="tc-hours" th:classappend="${day.empty()} ? 'is-zero'"
+                  th:text="${day.empty()} ? '0' : ${day.hoursText()}">0</span>
+            <span class="tc-bar" aria-hidden="true"><i th:style="|--fill:${day.percentOfDay()}%|"></i></span>
+        </div>
+        <div class="tc-total" role="cell">
+            <span class="tc-name">Week</span>
+            <span class="tc-date">of 40 h</span>
+            <span class="tc-hours" th:text="${sheet.totals().totalText()}">0</span>
+        </div>
+    </div>
+</div>
+
+<!-- State stamp for a timesheet: Approved / Submitted / Returned / Draft / Not started -->
+<span th:fragment="stamp(status, persisted)"
+      th:with="s=${status.name()}"
+      th:class="${!persisted} ? 'stamp stamp-draft'
+               : (${s == 'APPROVED'} ? 'stamp stamp-approved'
+               : (${s == 'SUBMITTED'} ? 'stamp stamp-submitted'
+               : (${s == 'REJECTED'} ? 'stamp stamp-returned' : 'stamp stamp-draft')))"
+      th:text="${!persisted} ? 'Not started' : ${status.displayName}">Draft</span>
+
+</body>
+</html>
