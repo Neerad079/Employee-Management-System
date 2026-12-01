@@ -1,5 +1,7 @@
 package employee.managment.auth;
 
+import employee.managment.audit.AuditAction;
+import employee.managment.audit.AuditService;
 import employee.managment.common.exception.ResourceNotFoundException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -13,12 +15,15 @@ public class PasswordService {
 
     private final UserAccountRepository userAccountRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     public PasswordService(
             UserAccountRepository userAccountRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            AuditService auditService) {
         this.userAccountRepository = userAccountRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
     }
 
     @Transactional
@@ -40,8 +45,17 @@ public class PasswordService {
         String encodedNewPassword = passwordEncoder.encode(newPassword);
         user.setPasswordHash(encodedNewPassword);
         user.setMustChangePassword(false);
-        userAccountRepository.save(user);
+        UserAccount saved = userAccountRepository.save(user);
 
-        return CustomUserDetails.from(user);
+        auditService.recordWithActor(
+                saved.getId(),
+                saved.getEmail(),
+                AuditAction.PASSWORD_CHANGED,
+                "USER_ACCOUNT",
+                saved.getId(),
+                "User changed account password"
+        );
+
+        return CustomUserDetails.from(saved);
     }
 }

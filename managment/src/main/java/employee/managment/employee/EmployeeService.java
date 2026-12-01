@@ -1,5 +1,7 @@
 package employee.managment.employee;
 
+import employee.managment.audit.AuditAction;
+import employee.managment.audit.AuditService;
 import employee.managment.auth.UserProvisioningService;
 import employee.managment.common.exception.DuplicateFieldException;
 import employee.managment.common.exception.InvalidStateException;
@@ -8,6 +10,7 @@ import employee.managment.employee.dto.CreateEmployeeRequest;
 import employee.managment.employee.dto.CreatedEmployeeResponse;
 import employee.managment.employee.dto.EmployeeResponse;
 import employee.managment.employee.dto.UpdateEmployeeRequest;
+import employee.managment.notification.NotificationService;
 import employee.managment.onboarding.OnboardingService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -26,14 +29,20 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final UserProvisioningService userProvisioningService;
     private final OnboardingService onboardingService;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     public EmployeeService(
             EmployeeRepository employeeRepository,
             UserProvisioningService userProvisioningService,
-            OnboardingService onboardingService) {
+            OnboardingService onboardingService,
+            AuditService auditService,
+            NotificationService notificationService) {
         this.employeeRepository = employeeRepository;
         this.userProvisioningService = userProvisioningService;
         this.onboardingService = onboardingService;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     public List<EmployeeResponse> getAllEmployees() {
@@ -102,6 +111,14 @@ public class EmployeeService {
                 userProvisioningService.createAccountForEmployee(saved, request.role());
         onboardingService.generateTasksForNewEmployee(saved);
 
+        auditService.record(
+                AuditAction.EMPLOYEE_CREATED,
+                "EMPLOYEE",
+                saved.getEmployeeId(),
+                "Created employee " + saved.getFullName() + " (" + saved.getEmail() + ", role=" + account.role() + ")"
+        );
+        notificationService.sendWelcomeEmail(saved.getEmail(), saved.getFullName());
+
         return new CreatedEmployeeResponse(
                 EmployeeMapper.toResponse(saved),
                 account.email(),
@@ -165,6 +182,12 @@ public class EmployeeService {
         }
 
         Employee saved = employeeRepository.save(employee);
+        auditService.record(
+                AuditAction.EMPLOYEE_STATUS_CHANGED,
+                "EMPLOYEE",
+                saved.getEmployeeId(),
+                "Status changed from " + currentStatus + " to " + targetStatus + " for " + saved.getEmail()
+        );
         return EmployeeMapper.toResponse(saved);
     }
 
@@ -180,11 +203,18 @@ public class EmployeeService {
             throw new InvalidStateException("Employee with id " + id + " is already exited");
         }
 
+        EmployeeStatus previousStatus = employee.getStatus();
         employee.setStatus(EmployeeStatus.EXITED);
         employee.setExitDate(LocalDate.now());
         userProvisioningService.disableAccountForEmployee(id);
 
         Employee saved = employeeRepository.save(employee);
+        auditService.record(
+                AuditAction.EMPLOYEE_DEACTIVATED,
+                "EMPLOYEE",
+                saved.getEmployeeId(),
+                "Deactivated employee " + saved.getEmail() + " (" + previousStatus + " -> EXITED)"
+        );
         return EmployeeMapper.toResponse(saved);
     }
 

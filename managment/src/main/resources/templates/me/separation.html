@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resignation &amp; Separation - HR Portal</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <div class="header">
+        <div class="title-group">
+            <h1>Resignation &amp; Separation</h1>
+            <p>Submit a resignation request, track HR review, complete exit clearance tasks, or withdraw before completion</p>
+        </div>
+        <div class="actions-cell">
+            <span th:text="${profile.status.displayName}"
+                  th:class="${profile.status.name() == 'ACTIVE' ? 'badge badge-active'
+                             : (profile.status.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
+                             : (profile.status.name() == 'ONBOARDING' ? 'badge badge-onboarding'
+                             : 'badge badge-exited'))}">
+            </span>
+            <a class="btn btn-secondary btn-sm" th:href="@{/ui/me/dashboard}">Back to Portal</a>
+        </div>
+    </div>
+
+    <!-- Submit Resignation Form (only when ACTIVE and no open separation) -->
+    <div th:if="${canSubmit}" class="lifecycle-panel" style="margin-bottom: 24px;">
+        <div class="lifecycle-header">
+            <h3>Submit Resignation</h3>
+            <p>Requested last working day must be today or later</p>
+        </div>
+        <form th:action="@{/ui/me/separation}" th:object="${separationForm}" method="post">
+            <div class="form-grid" style="margin-bottom: 12px;">
+                <div class="form-group">
+                    <label for="requestedLastDay">Requested Last Working Day</label>
+                    <input type="date" id="requestedLastDay" th:field="*{requestedLastDay}" required>
+                    <p class="error-msg" th:if="${#fields.hasErrors('requestedLastDay')}" th:errors="*{requestedLastDay}"></p>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label for="reason">Reason for Leaving</label>
+                <textarea id="reason" th:field="*{reason}" rows="3" maxlength="500"
+                          placeholder="Please share your reason for resignation..." required></textarea>
+                <p class="error-msg" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}"></p>
+            </div>
+            <button type="submit" class="btn btn-danger"
+                    onclick="return confirm('Submit your resignation request to HR?');">
+                Submit Resignation Request
+            </button>
+        </form>
+    </div>
+
+    <div th:if="${!canSubmit and openDetail == null and profile.status.name() == 'ONBOARDING'}" class="alert-info">
+        Only <strong>ACTIVE</strong> employees can submit a separation request. Complete onboarding first.
+    </div>
+
+    <!-- Open Separation Status + Exit Checklist -->
+    <div th:if="${openDetail != null}" style="margin-bottom: 28px;">
+        <div class="lifecycle-panel">
+            <div class="lifecycle-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h3 th:text="'Current Separation Request #' + ${openDetail.separation().id()}">Current Request</h3>
+                    <p th:text="'Status: ' + ${openDetail.separation().status().displayName}
+                                + ' · Requested Last Day: ' + ${openDetail.separation().requestedLastDay()}
+                                + (${openDetail.separation().approvedLastDay() != null ? ' · Approved Last Day: ' + openDetail.separation().approvedLastDay() : ''})">
+                    </p>
+                </div>
+                <form th:action="@{/ui/me/separation/{id}/withdraw(id=${openDetail.separation().id()})}"
+                      method="post"
+                      onsubmit="return confirm('Withdraw your resignation request? If in Notice Period, your status will return to Active.');">
+                    <button type="submit" class="btn btn-secondary btn-sm">Withdraw Request</button>
+                </form>
+            </div>
+            <div th:if="${openDetail.separation().hrComment() != null}"
+                 style="font-size: 0.85rem; color: #334155; margin-top: 6px;">
+                <strong>HR Note:</strong> <span th:text="${openDetail.separation().hrComment()}"></span>
+            </div>
+        </div>
+
+        <div th:if="${!#lists.isEmpty(openDetail.exitTasks())}">
+            <div class="header" style="margin-bottom: 12px;">
+                <div class="title-group">
+                    <h1 style="font-size: 1.15rem;">My Exit Clearance Tasks</h1>
+                    <p th:text="${openDetail.completedTaskCount() + ' of ' + #lists.size(openDetail.exitTasks()) + ' completed (' + openDetail.progressPercent() + '%)'}"></p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Task</th>
+                            <th>Owner</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="task : ${openDetail.exitTasks()}">
+                            <td>
+                                <div style="font-weight: 600;" th:text="${task.title}"></div>
+                                <div th:if="${task.description != null}"
+                                     style="font-size: 0.78rem; color: #64748b;"
+                                     th:text="${task.description}"></div>
+                            </td>
+                            <td>
+                                <span th:text="${task.owner.displayName}"
+                                      th:class="${task.owner.name() == 'EMPLOYEE' ? 'badge badge-onboarding' : 'badge badge-exited'}">
+                                </span>
+                            </td>
+                            <td th:text="${task.dueDate}"></td>
+                            <td>
+                                <span th:text="${task.status.displayName}"
+                                      th:class="${task.status.name() == 'VERIFIED' ? 'badge badge-active'
+                                                 : (task.status.name() == 'DONE' ? 'badge badge-notice'
+                                                 : 'badge badge-exited')}">
+                                </span>
+                            </td>
+                            <td>
+                                <form th:if="${task.owner.name() == 'EMPLOYEE' and task.status.name() == 'PENDING'}"
+                                      th:action="@{/ui/me/separation/tasks/{id}/complete(id=${task.id})}"
+                                      method="post" style="display: inline;">
+                                    <button type="submit" class="btn btn-primary btn-sm">Mark Done</button>
+                                </form>
+                                <span th:if="${task.owner.name() == 'HR' and task.status.name() == 'PENDING'}"
+                                      style="font-size: 0.78rem; color: #64748b;">Handled by HR</span>
+                                <span th:if="${task.status.name() == 'DONE'}"
+                                      style="font-size: 0.78rem; color: #b45309;">Done (awaiting closure)</span>
+                                <span th:if="${task.status.name() == 'VERIFIED'}"
+                                      style="font-size: 0.78rem; color: #15803d; font-weight: 600;">Verified</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Separation History -->
+    <div class="header" style="margin-bottom: 12px;">
+        <div class="title-group">
+            <h1 style="font-size: 1.15rem;">My Separation History</h1>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Requested Last Day</th>
+                    <th>Approved Last Day</th>
+                    <th>Status</th>
+                    <th>Reason</th>
+                    <th>HR Comment</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="sepItem : ${history}">
+                    <td th:text="'#' + ${sepItem.id}"></td>
+                    <td th:text="${sepItem.requestedLastDay}"></td>
+                    <td th:text="${sepItem.approvedLastDay != null ? sepItem.approvedLastDay : '-'}"></td>
+                    <td>
+                        <span th:text="${sepItem.status.displayName}"
+                              th:class="${sepItem.status.name() == 'COMPLETED' ? 'badge badge-active'
+                                         : (sepItem.status.name() == 'SUBMITTED' || sepItem.status.name() == 'ACCEPTED' || sepItem.status.name() == 'IN_CLEARANCE' ? 'badge badge-notice'
+                                         : (sepItem.status.name() == 'REJECTED' ? 'badge badge-rejected'
+                                         : 'badge badge-exited'))}">
+                        </span>
+                    </td>
+                    <td th:text="${sepItem.reason}"></td>
+                    <td th:text="${sepItem.hrComment != null ? sepItem.hrComment : '-'}"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${#lists.isEmpty(history)}" class="empty-state">
+        <p>You have no separation requests on record.</p>
+    </div>
+</div>
+
+</body>
+</html>

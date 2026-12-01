@@ -22,5 +22,7 @@ public interface OnboardingTaskRepository extends JpaRepository<OnboardingTask, 
 
     long countByEmployee_EmployeeId(Long employeeId);
 
+    long countByEmployee_EmployeeIdAndStatus(Long employeeId, TaskStatus status);
+
     long countByEmployee_EmployeeIdAndStatusNot(Long employeeId, TaskStatus status);
 }

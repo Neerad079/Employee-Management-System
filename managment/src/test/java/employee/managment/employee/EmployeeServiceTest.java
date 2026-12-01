@@ -1,5 +1,7 @@
 package employee.managment.employee;
 
+import employee.managment.audit.AuditAction;
+import employee.managment.audit.AuditService;
 import employee.managment.auth.Role;
 import employee.managment.auth.UserProvisioningService;
 import employee.managment.common.exception.DuplicateFieldException;
@@ -9,6 +11,7 @@ import employee.managment.employee.dto.CreateEmployeeRequest;
 import employee.managment.employee.dto.CreatedEmployeeResponse;
 import employee.managment.employee.dto.EmployeeResponse;
 import employee.managment.employee.dto.UpdateEmployeeRequest;
+import employee.managment.notification.NotificationService;
 import employee.managment.onboarding.OnboardingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,11 +43,19 @@ class EmployeeServiceTest {
     @Mock
     private OnboardingService onboardingService;
 
+    @Mock
+    private AuditService auditService;
+
+    @Mock
+    private NotificationService notificationService;
+
     private EmployeeService employeeService;
 
     @BeforeEach
     void setUp() {
-        employeeService = new EmployeeService(employeeRepository, userProvisioningService, onboardingService);
+        employeeService = new EmployeeService(
+                employeeRepository, userProvisioningService, onboardingService, auditService, notificationService
+        );
     }
 
     @Test
@@ -84,6 +95,8 @@ class EmployeeServiceTest {
         assertThat(created.mustChangePassword()).isTrue();
         assertThat(created.accountRole()).isEqualTo(Role.EMPLOYEE);
         verify(onboardingService).generateTasksForNewEmployee(any(Employee.class));
+        verify(auditService).record(eq(AuditAction.EMPLOYEE_CREATED), eq("EMPLOYEE"), eq(2L), anyString());
+        verify(notificationService).sendWelcomeEmail("aarav.sharma@company.com", "Aarav Sharma");
     }
 
     @Test

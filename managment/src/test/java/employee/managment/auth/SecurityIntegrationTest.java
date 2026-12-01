@@ -142,7 +142,7 @@ class SecurityIntegrationTest {
 
         mockMvc.perform(get("/dashboard").session(hrSession))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/ui/hr/employees"));
+                .andExpect(redirectedUrl("/ui/hr/dashboard"));
 
         MvcResult empLogin = mockMvc.perform(post("/login")
                         .with(csrf())

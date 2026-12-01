@@ -28,6 +28,10 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long
 
     List<LeaveRequest> findByEmployee_EmployeeIdAndStatus(Long employeeId, LeaveStatus status);
 
+    long countByStatus(LeaveStatus status);
+
+    long countByEmployee_EmployeeIdAndStatus(Long employeeId, LeaveStatus status);
+
     @Query("SELECT COUNT(lr) > 0 FROM LeaveRequest lr " +
             "WHERE lr.employee.employeeId = :employeeId " +
             "AND lr.status IN :statuses " +
