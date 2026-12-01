@@ -141,6 +141,10 @@
            th:href="@{/ui/hr/employees/{id}/edit(id=${employee.employeeId})}">
             Edit Employee
         </a>
+        <a class="btn btn-secondary"
+           th:href="@{/ui/hr/onboarding/employees/{id}(id=${employee.employeeId})}">
+            Onboarding Checklist
+        </a>
         <a class="btn btn-secondary" th:href="@{/ui/hr/employees}">Back to Employee List</a>
     </div>
 </div>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HR Portal — Animated Architecture Walkthrough (Phases 0–3)</title>
+  <title>HR Portal — Animated Architecture Walkthrough (Phases 0–4)</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -233,6 +233,16 @@
     .b-p1 { background: var(--purple-soft); color: var(--purple); }
     .b-p2 { background: var(--success-soft); color: var(--success); }
     .b-p3 { background: var(--warn-soft); color: var(--warn); }
+    .b-p4 { background: var(--primary-soft); color: var(--primary); }
+
+    /* Interactive Checklist Simulator (Phase 4) */
+    .ob-list { display: flex; flex-direction: column; gap: 8px; }
+    .ob-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+    }
+    .ob-bar { width: 100%; height: 10px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+    .ob-bar-fill { height: 100%; background: var(--success); transition: width 0.3s ease; }
 
     /* Interactive Calendar Grid (Phase 3) */
     .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
@@ -291,15 +301,15 @@
   <header class="topbar">
     <div>
       <h1>HR Portal — Animated Code Walkthrough</h1>
-      <p>Interactive visual guide to how your Spring Boot 4 codebase runs across Phases 0, 1, 2, and 3</p>
+      <p>Interactive visual guide to how your Spring Boot 4 codebase runs across Phases 0–4</p>
     </div>
     <div class="topbar-right">
       <div class="roadmap" title="Completed phases">
         <span class="phase-pill done">P0 Cleanup</span>
         <span class="phase-pill done">P1 Auth</span>
         <span class="phase-pill done">P2 Lifecycle</span>
-        <span class="phase-pill current">P3 Leave</span>
-        <span class="phase-pill">P4 Onboard</span>
+        <span class="phase-pill done">P3 Leave</span>
+        <span class="phase-pill current">P4 Onboard</span>
         <span class="phase-pill">P5 Offboard</span>
         <span class="phase-pill">P6 Polish</span>
       </div>
@@ -313,6 +323,7 @@
     <button class="tab-btn" data-tab="p1">Phase 1 · Security Filter Chain &amp; CSRF</button>
     <button class="tab-btn" data-tab="p2">Phase 2 · Lifecycle &amp; State Machine</button>
     <button class="tab-btn" data-tab="p3">Phase 3 · Leave Management</button>
+    <button class="tab-btn" data-tab="p4">Phase 4 · Onboarding</button>
     <button class="tab-btn" data-tab="map">Database ER &amp; File Map</button>
   </nav>
 
@@ -875,13 +886,129 @@
     </div>
   </section>
 
-  <!-- ==================== TAB 5: ER & FILE MAP ==================== -->
+  <!-- ==================== TAB 5: PHASE 4 (ONBOARDING) ==================== -->
+  <section id="tab-p4" class="panel">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 4A: Template-Driven Onboarding &amp; Automatic Promotion to ACTIVE</h2>
+          <p>Watch how creating an employee clones <code>onboarding_task_template</code> rows and automatically promotes <code>ONBOARDING → ACTIVE</code> once all tasks reach <code>VERIFIED</code>.</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <button class="btn btn-primary" id="p4-play">▶ Play</button>
+          <button class="btn" id="p4-prev">◀ Prev</button>
+          <button class="btn" id="p4-next">Next ▶</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn selected" data-p4-scenario="happy">1. Full Auto-Promotion Flow</button>
+        <button class="btn" data-p4-scenario="owner">2. Wrong Task Owner (403)</button>
+        <button class="btn" data-p4-scenario="order">3. Verify Before DONE (409)</button>
+        <span class="spacer"></span>
+        <div class="step-dots" id="p4-dots"></div>
+      </div>
+
+      <div class="stage-wrap">
+        <svg class="diagram" viewBox="0 0 980 265" id="svg-p4">
+          <path id="p4-e1" class="edge-line" d="M 155 80 L 210 80" marker-end="url(#arr)" />
+          <path id="p4-e2" class="edge-line" d="M 375 80 L 430 80" marker-end="url(#arr)" />
+          <path id="p4-e3" class="edge-line" d="M 595 80 L 650 80" marker-end="url(#arr)" />
+          <path id="p4-e4" class="edge-line" d="M 735 120 L 735 170" marker-end="url(#arr)" />
+          <path id="p4-e5" class="edge-line" d="M 650 208 L 430 208" marker-end="url(#arr)" />
+
+          <g class="node-group" id="p4-n-create" transform="translate(15,40)">
+            <rect class="node-rect" width="140" height="80" />
+            <text class="node-title" x="70" y="32">HR Creates Hire</text>
+            <text class="node-sub" x="70" y="50">EmployeeService</text>
+            <text class="node-sub" x="70" y="65">ONBOARDING</text>
+          </g>
+          <g class="node-group" id="p4-n-gen" transform="translate(210,40)">
+            <rect class="node-rect" width="165" height="80" />
+            <text class="node-title" x="82" y="30">Clone Templates</text>
+            <text class="node-sub" x="82" y="48">dueDate = joining</text>
+            <text class="node-sub" x="82" y="64">+ dueAfterDays</text>
+          </g>
+          <g class="node-group" id="p4-n-done" transform="translate(430,40)">
+            <rect class="node-rect" width="165" height="80" />
+            <text class="node-title" x="82" y="30">PENDING → DONE</text>
+            <text class="node-sub" x="82" y="48">Employee / HR</text>
+            <text class="node-sub" x="82" y="64">completes own task</text>
+          </g>
+          <g class="node-group" id="p4-n-ver" transform="translate(650,40)">
+            <rect class="node-rect" width="175" height="80" />
+            <text class="node-title" x="87" y="30">HR Verifies Task</text>
+            <text class="node-sub" x="87" y="48">DONE → VERIFIED</text>
+            <text class="node-sub" x="87" y="64">Records verified_by</text>
+          </g>
+          <g class="node-group" id="p4-n-chk" transform="translate(650,170)">
+            <rect class="node-rect" width="175" height="76" />
+            <text class="node-title" x="87" y="30">Count Unverified</text>
+            <text class="node-sub" x="87" y="48">status != VERIFIED</text>
+            <text class="node-sub" x="87" y="63">== 0 ?</text>
+          </g>
+          <g class="node-group" id="p4-n-act" transform="translate(210,170)">
+            <rect class="node-rect" width="220" height="76" />
+            <text class="node-title" x="110" y="30">Auto-Promoted: ACTIVE!</text>
+            <text class="node-sub" x="110" y="48">Same @Transactional tx</text>
+            <text class="node-sub" x="110" y="63">Ready for bulk leave grants</text>
+          </g>
+
+          <g id="p4-packet" class="packet" transform="translate(85, 22)">
+            <circle r="11" fill="#2563eb" />
+            <circle r="16" fill="none" stroke="#2563eb" stroke-width="2" opacity="0.45" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="narrator" id="p4-narrator">
+        <div>
+          <div class="narrator-step" id="p4-step-label">STEP 1</div>
+          <div class="narrator-title" id="p4-title"></div>
+          <div class="narrator-body" id="p4-body"></div>
+        </div>
+        <div id="p4-files"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 4B: Interactive Onboarding Checklist Simulator</h2>
+          <p>Switch between <strong>EMPLOYEE</strong> and <strong>HR</strong> roles to test ownership rules, <code>PENDING → DONE → VERIFIED</code> order, and watch automatic promotion to <code>ACTIVE</code>!</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <button class="btn selected" id="ob-role-emp">Acting as: EMPLOYEE</button>
+          <button class="btn" id="ob-role-hr">Acting as: HR</button>
+          <button class="btn" id="ob-reset">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <span style="font-size:0.84rem; font-weight:700;">Employee Status:</span>
+        <span id="ob-emp-status" class="code-tag">ONBOARDING</span>
+        <span class="spacer"></span>
+        <span id="ob-progress-label" style="font-size:0.82rem; color:var(--muted);">0 / 4 verified (0%)</span>
+      </div>
+      <div class="ob-bar"><div id="ob-bar-fill" class="ob-bar-fill" style="width:0%;"></div></div>
+
+      <div class="ob-list" id="ob-list"></div>
+
+      <div style="margin-top:12px;">
+        <div class="sm-log" id="ob-log">
+          <div class="sm-entry info">Tip: Start as EMPLOYEE to complete Employee tasks (try clicking an HR task to see 403!), then switch to HR to complete HR tasks and Verify all 4!</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 6: ER & FILE MAP ==================== -->
   <section id="tab-map" class="panel">
     <div class="card">
       <div class="card-header">
         <div>
-          <h2>Database Schema (Flyway V1 + V2 + V3)</h2>
-          <p><code>V1</code> owns <code>employee</code>, <code>V2</code> adds <code>users</code> (1:1 nullable FK), and <code>V3</code> adds the 4 leave tables.</p>
+          <h2>Database Schema (Flyway V1–V4)</h2>
+          <p><code>V1</code> owns <code>employee</code>, <code>V2</code> adds <code>users</code>, <code>V3</code> adds leave tables, and <code>V4</code> adds onboarding templates &amp; tasks.</p>
         </div>
       </div>
 
@@ -944,6 +1071,18 @@
           <div class="er-row"><span class="er-col">status</span><span class="er-type">PENDING|APPROVED|REJECTED|CANCELLED</span></div>
           <div class="er-row"><span class="er-col"><span class="fk">FK</span>reviewed_by / reviewer_comment</span><span class="er-type">→ users(id) / VARCHAR(500)</span></div>
         </div>
+
+        <div class="er-table">
+          <div class="er-head">
+            <span>onboarding_task_template &amp; onboarding_task</span>
+            <span style="font-size:0.75rem; opacity:0.9;">V4__create_onboarding_tables.sql</span>
+          </div>
+          <div class="er-row"><span class="er-col"><span class="pk">PK</span>template(id, title, owner, due_after_days)</span><span class="er-type">4 default rows seeded</span></div>
+          <div class="er-row"><span class="er-col"><span class="pk">PK</span>onboarding_task.id</span><span class="er-type">BIGINT AUTO_INCREMENT</span></div>
+          <div class="er-row"><span class="er-col"><span class="fk">FK</span>employee_id</span><span class="er-type">→ employee(employee_id)</span></div>
+          <div class="er-row"><span class="er-col">title / owner / status / due_date</span><span class="er-type">TaskOwner / TaskStatus / DATE</span></div>
+          <div class="er-row"><span class="er-col"><span class="fk">FK</span>verified_by / completed_at</span><span class="er-type">→ users(id) / TIMESTAMP</span></div>
+        </div>
       </div>
     </div>
 
@@ -959,6 +1098,7 @@
           <button class="btn" data-file-filter="p1">Phase 1</button>
           <button class="btn" data-file-filter="p2">Phase 2</button>
           <button class="btn" data-file-filter="p3">Phase 3</button>
+          <button class="btn" data-file-filter="p4">Phase 4</button>
         </div>
       </div>
 
@@ -1377,6 +1517,130 @@
   document.getElementById("cal-reset").addEventListener("click", () => { calStart = 1; calEnd = 5; renderCal(); });
   renderCal();
 
+  // ==================== PHASE 4A: ONBOARDING PIPELINE ====================
+  createFlowPlayer({
+    svgId: "svg-p4", packetId: "p4-packet", dotsId: "p4-dots",
+    playId: "p4-play", prevId: "p4-prev", nextId: "p4-next",
+    narratorId: "p4-narrator", stepLabelId: "p4-step-label",
+    titleId: "p4-title", bodyId: "p4-body", filesId: "p4-files",
+    scenarioAttr: "data-p4-scenario",
+    scenarios: {
+      happy: [
+        { pos: [85, 22], nodes: ["p4-n-create"], edges: [], title: "1. HR creates new employee (status = ONBOARDING)", body: "Inside one @Transactional createEmployee() call, Employee + UserAccount + onboarding tasks are created together.", files: ["EmployeeService.java"] },
+        { pos: [292, 22], nodes: ["p4-n-gen"], edges: ["p4-e1"], title: "2. OnboardingService clones all templates", body: "Reads onboarding_task_template and inserts PENDING tasks with dueDate = joiningDate + dueAfterDays.", files: ["OnboardingService.java", "V4__create_onboarding_tables.sql"] },
+        { pos: [512, 22], nodes: ["p4-n-done"], edges: ["p4-e2"], title: "3. Owners mark tasks DONE", body: "Employee marks EMPLOYEE-owned tasks DONE at /ui/me/onboarding; HR marks HR-owned tasks DONE at /ui/hr/onboarding/employees/{id}.", files: ["MeOnboardingPageController.java", "HrOnboardingPageController.java"] },
+        { pos: [737, 22], nodes: ["p4-n-ver"], edges: ["p4-e3"], title: "4. HR verifies DONE tasks (DONE → VERIFIED)", body: "Records verified_by user ID and blocks HR from verifying their own onboarding checklist (403).", files: ["OnboardingService.java", "TaskStatus.java"] },
+        { pos: [737, 152], nodes: ["p4-n-chk"], edges: ["p4-e4"], title: "5. Service checks remaining unverified count", body: "Queries countByEmployee_EmployeeIdAndStatusNot(empId, VERIFIED). If any remain, employee stays ONBOARDING.", files: ["OnboardingTaskRepository.java"] },
+        { pos: [320, 152], nodes: ["p4-n-act"], edges: ["p4-e5"], tone: "success", title: "6. All verified → Automatically promoted to ACTIVE!", body: "When unverified == 0, employee.setStatus(ACTIVE) runs in the same transaction. The employee is now eligible for bulk leave grants and normal employment!", files: ["OnboardingService.java"] }
+      ],
+      owner: [
+        { pos: [512, 22], nodes: ["p4-n-done"], edges: ["p4-e1", "p4-e2"], tone: "danger", title: "Ownership Check → 403 AccessDeniedException", body: "An employee attempting to complete an HR-owned task (or another employee's task) is rejected immediately via CurrentUserService + TaskOwner check.", files: ["OnboardingService.java", "TaskOwner.java"] }
+      ],
+      order: [
+        { pos: [737, 22], nodes: ["p4-n-ver"], edges: ["p4-e3"], tone: "danger", title: "TaskStatus State Machine → 409 InvalidStateException", body: "Trying to verify a PENDING task skips DONE. TaskStatus.canTransitionTo(VERIFIED) only allows DONE → VERIFIED!", files: ["TaskStatus.java", "InvalidStateException.java"] }
+      ]
+    }
+  });
+
+  // ==================== PHASE 4B: INTERACTIVE CHECKLIST SIMULATOR ====================
+  let obRole = "EMPLOYEE";
+  let obEmpStatus = "ONBOARDING";
+  let obTasks = [];
+  function resetOb() {
+    obEmpStatus = "ONBOARDING";
+    obTasks = [
+      { id: 1, title: "Sign Offer Letter & NDA", owner: "EMPLOYEE", status: "PENDING" },
+      { id: 2, title: "Submit KYC & Identity Documents", owner: "EMPLOYEE", status: "PENDING" },
+      { id: 3, title: "Provision Work Laptop & Email", owner: "HR", status: "PENDING" },
+      { id: 4, title: "Complete HR Orientation Session", owner: "HR", status: "PENDING" }
+    ];
+    renderOb();
+  }
+  function addObLog(cls, msg) {
+    const log = document.getElementById("ob-log");
+    const el = document.createElement("div");
+    el.className = "sm-entry " + cls;
+    el.textContent = msg;
+    log.prepend(el);
+  }
+  function renderOb() {
+    const verified = obTasks.filter(t => t.status === "VERIFIED").length;
+    const pct = Math.round((verified * 100) / obTasks.length);
+    document.getElementById("ob-emp-status").textContent = obEmpStatus;
+    document.getElementById("ob-progress-label").textContent = `${verified} / ${obTasks.length} verified (${pct}%)`;
+    document.getElementById("ob-bar-fill").style.width = pct + "%";
+
+    const list = document.getElementById("ob-list");
+    list.innerHTML = obTasks.map(t => {
+      const sCls = t.status === "VERIFIED" ? "b-p2" : t.status === "DONE" ? "b-p3" : "b-p0";
+      return `<div class="ob-row">
+        <div>
+          <strong style="font-size:0.86rem;">${t.title}</strong>
+          <div style="margin-top:3px; display:flex; gap:6px;">
+            <span class="badge b-p1">Owner: ${t.owner}</span>
+            <span class="badge ${sCls}">${t.status}</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" data-ob-act="done" data-ob-id="${t.id}">Mark Done</button>
+          <button class="btn btn-primary" data-ob-act="verify" data-ob-id="${t.id}">Verify</button>
+        </div>
+      </div>`;
+    }).join("");
+
+    list.querySelectorAll("[data-ob-act]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const act = btn.getAttribute("data-ob-act");
+        const task = obTasks.find(x => x.id === Number(btn.getAttribute("data-ob-id")));
+        if (act === "done") {
+          if (obRole !== task.owner) {
+            addObLog("err", `✗ 403/409 Blocked: Acting as ${obRole}, cannot complete ${task.owner}-owned task "${task.title}"`);
+            return;
+          }
+          if (task.status !== "PENDING") {
+            addObLog("err", `✗ 409 InvalidStateException: "${task.title}" is already ${task.status}`);
+            return;
+          }
+          task.status = "DONE";
+          addObLog("ok", `✓ 200 OK (${obRole}): "${task.title}" → DONE`);
+        } else {
+          if (obRole !== "HR") {
+            addObLog("err", `✗ 403 Forbidden: Only HR can verify tasks (@PreAuthorize("hasRole('HR')"))`);
+            return;
+          }
+          if (task.status !== "DONE") {
+            addObLog("err", `✗ 409 InvalidStateException: "${task.title}" must be DONE before verifying (currently ${task.status})`);
+            return;
+          }
+          task.status = "VERIFIED";
+          const allDone = obTasks.every(x => x.status === "VERIFIED");
+          if (allDone && obEmpStatus === "ONBOARDING") {
+            obEmpStatus = "ACTIVE";
+            addObLog("ok", `✓ 200 OK (HR): "${task.title}" → VERIFIED. ALL TASKS VERIFIED → Employee automatically promoted to ACTIVE!`);
+          } else {
+            addObLog("ok", `✓ 200 OK (HR): "${task.title}" → VERIFIED (employee remains ONBOARDING until all 4 are verified)`);
+          }
+        }
+        renderOb();
+      });
+    });
+  }
+  document.getElementById("ob-role-emp").addEventListener("click", () => {
+    obRole = "EMPLOYEE";
+    document.getElementById("ob-role-emp").classList.add("selected");
+    document.getElementById("ob-role-hr").classList.remove("selected");
+  });
+  document.getElementById("ob-role-hr").addEventListener("click", () => {
+    obRole = "HR";
+    document.getElementById("ob-role-hr").classList.add("selected");
+    document.getElementById("ob-role-emp").classList.remove("selected");
+  });
+  document.getElementById("ob-reset").addEventListener("click", () => {
+    resetOb();
+    addObLog("info", "↺ Reset checklist back to ONBOARDING (0/4 verified).");
+  });
+  resetOb();
+
   // ==================== FILE MAP ====================
   const files = [
     { name: "V1__create_employee_table.sql", phase: "p0", desc: "Flyway migration creating the clean 'employee' table with BigDecimal salary, status enum column, manager self-FK, exit_date, and timestamps." },
@@ -1389,21 +1653,25 @@
     { name: "MustChangePasswordFilter & PasswordService", phase: "p1", desc: "Forces temporary-password users to /change-password before accessing UI/API, updates BCrypt hash, and saves refreshed SecurityContext to session." },
     { name: "SessionManagementService & AdminUserSeeder", phase: "p1", desc: "Expires all active sessions for an offboarded email via SessionRegistry; seeds the first local HR admin from env vars." },
     { name: "TemporaryPasswordGenerator & UserProvisioningService", phase: "p2", desc: "Generates SecureRandom 12-char temp passwords, creates linked user accounts on employee creation, syncs email edits, and disables accounts on exit." },
-    { name: "EmployeeService.java", phase: "p2", desc: "@PreAuthorize(\"hasRole('HR')\"): orchestrates employee CRUD + user provisioning, enforces EmployeeStatus state machine, and soft-deactivates without hard deletes." },
+    { name: "EmployeeService.java", phase: "p2", desc: "@PreAuthorize(\"hasRole('HR')\"): orchestrates employee CRUD + user provisioning + onboarding task generation, enforces state machine, and soft-deactivates." },
     { name: "EmployeeProfileService & MeProfile*Controllers", phase: "p2", desc: "@PreAuthorize(\"hasRole('EMPLOYEE')\"): derives identity solely from CurrentUserService for /ui/me/profile and /api/me/profile/phone (read-only except phone)." },
-    { name: "V3__create_leave_tables.sql", phase: "p3", desc: "Flyway V3 creating holiday, leave_type, leave_balance (unique employee+type+year), and leave_request tables." },
+    { name: "V3__create_leave_tables.sql", phase: "p3", desc: "Flyway V3 creating holiday, leave_type, leave_balance (unique employee+type+leave_year), and leave_request tables." },
     { name: "WorkingDaysCalculator & LeaveStatus", phase: "p3", desc: "Counts billable Mon-Fri working days excluding organization holidays; LeaveStatus enforces PENDING → APPROVED | REJECTED | CANCELLED." },
     { name: "HolidayService, LeaveTypeService & LeaveBalanceService", phase: "p3", desc: "HR CRUD for holiday calendar & leave types, single balance allocation/adjustment, and bulk grant to all ACTIVE employees." },
     { name: "LeaveRequestService", phase: "p3", desc: "Enforces date rules, overlap check, balance check (422), owner-only cancel, HR self-review block (403), mandatory reject comment, and atomic @Transactional approval + balance deduction." },
-    { name: "HrLeave* & MeLeave* Controllers + UI Pages", phase: "p3", desc: "HR pages (/ui/hr/holidays, /ui/hr/leave-types, /ui/hr/leaves with approve/reject modal), Employee page (/ui/me/leaves), and matching /api/hr/** & /api/me/** REST APIs." }
+    { name: "HrLeave* & MeLeave* Controllers + UI Pages", phase: "p3", desc: "HR pages (/ui/hr/holidays, /ui/hr/leave-types, /ui/hr/leaves with approve/reject modal), Employee page (/ui/me/leaves), and matching /api/hr/** & /api/me/** REST APIs." },
+    { name: "V4__create_onboarding_tables.sql", phase: "p4", desc: "Flyway V4 creating onboarding_task_template (with 4 starter templates) and onboarding_task tables." },
+    { name: "TaskStatus & TaskOwner (common)", phase: "p4", desc: "Shared enums reused across Onboarding (Phase 4) and Offboarding (Phase 5); enforces PENDING → DONE → VERIFIED." },
+    { name: "OnboardingTemplateService & OnboardingService", phase: "p4", desc: "Template CRUD, auto-generation of tasks on employee creation, owner-checked completion, HR verification, and automatic ONBOARDING → ACTIVE promotion." },
+    { name: "HrOnboarding* & MeOnboarding* Controllers + UI Pages", phase: "p4", desc: "HR Onboarding progress (/ui/hr/onboarding), per-employee checklist, template CRUD, Employee checklist (/ui/me/onboarding), and REST APIs." }
   ];
 
   function renderFiles(filter) {
     const list = document.getElementById("file-list");
     const filtered = filter === "all" ? files : files.filter(f => f.phase === filter);
     list.innerHTML = filtered.map(f => {
-      const label = f.phase === "p0" ? "Phase 0" : f.phase === "p1" ? "Phase 1" : f.phase === "p2" ? "Phase 2" : "Phase 3";
-      const cls = f.phase === "p0" ? "b-p0" : f.phase === "p1" ? "b-p1" : f.phase === "p2" ? "b-p2" : "b-p3";
+      const label = f.phase === "p0" ? "Phase 0" : f.phase === "p1" ? "Phase 1" : f.phase === "p2" ? "Phase 2" : f.phase === "p3" ? "Phase 3" : "Phase 4";
+      const cls = f.phase === "p0" ? "b-p0" : f.phase === "p1" ? "b-p1" : f.phase === "p2" ? "b-p2" : f.phase === "p3" ? "b-p3" : "b-p4";
       return `<div class="file-item">
         <div class="file-top"><span class="file-name">${f.name}</span><span class="badge ${cls}">${label}</span></div>
         <div class="file-desc">${f.desc}</div>

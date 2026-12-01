@@ -8,6 +8,7 @@ import employee.managment.employee.dto.CreateEmployeeRequest;
 import employee.managment.employee.dto.CreatedEmployeeResponse;
 import employee.managment.employee.dto.EmployeeResponse;
 import employee.managment.employee.dto.UpdateEmployeeRequest;
+import employee.managment.onboarding.OnboardingService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,12 +25,15 @@ public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
     private final UserProvisioningService userProvisioningService;
+    private final OnboardingService onboardingService;
 
     public EmployeeService(
             EmployeeRepository employeeRepository,
-            UserProvisioningService userProvisioningService) {
+            UserProvisioningService userProvisioningService,
+            OnboardingService onboardingService) {
         this.employeeRepository = employeeRepository;
         this.userProvisioningService = userProvisioningService;
+        this.onboardingService = onboardingService;
     }
 
     public List<EmployeeResponse> getAllEmployees() {
@@ -96,6 +100,7 @@ public class EmployeeService {
         Employee saved = employeeRepository.save(employee);
         UserProvisioningService.ProvisionedAccount account =
                 userProvisioningService.createAccountForEmployee(saved, request.role());
+        onboardingService.generateTasksForNewEmployee(saved);
 
         return new CreatedEmployeeResponse(
                 EmployeeMapper.toResponse(saved),

@@ -21,6 +21,9 @@
                 <a sec:authorize="hasRole('HR')"
                    class="nav-link"
                    th:href="@{/ui/hr/leave-types}">Leave Types &amp; Balances</a>
+                <a sec:authorize="hasRole('HR')"
+                   class="nav-link"
+                   th:href="@{/ui/hr/onboarding}">Onboarding</a>
 
                 <a sec:authorize="hasRole('EMPLOYEE')"
                    class="nav-link"
@@ -31,6 +34,9 @@
                 <a sec:authorize="hasRole('EMPLOYEE')"
                    class="nav-link"
                    th:href="@{/ui/me/leaves}">My Leaves</a>
+                <a sec:authorize="hasRole('EMPLOYEE')"
+                   class="nav-link"
+                   th:href="@{/ui/me/onboarding}">My Onboarding</a>
             </div>
         </div>
 

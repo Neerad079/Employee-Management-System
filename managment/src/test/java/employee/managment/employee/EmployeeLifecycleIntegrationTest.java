@@ -3,6 +3,8 @@ package employee.managment.employee;
 import employee.managment.auth.Role;
 import employee.managment.auth.UserAccount;
 import employee.managment.auth.UserAccountRepository;
+import employee.managment.onboarding.OnboardingTaskRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,10 +44,14 @@ class EmployeeLifecycleIntegrationTest {
     private EmployeeRepository employeeRepository;
 
     @Autowired
+    private OnboardingTaskRepository onboardingTaskRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void setUp() {
+        onboardingTaskRepository.deleteAll();
         userAccountRepository.deleteAll();
         employeeRepository.deleteAll();
 
@@ -56,6 +62,13 @@ class EmployeeLifecycleIntegrationTest {
                 .enabled(true)
                 .mustChangePassword(false)
                 .build());
+    }
+
+    @AfterEach
+    void tearDown() {
+        onboardingTaskRepository.deleteAll();
+        userAccountRepository.deleteAll();
+        employeeRepository.deleteAll();
     }
 
     @Test
@@ -90,7 +103,7 @@ class EmployeeLifecycleIntegrationTest {
 
         JsonNode createdJson = objectMapper.readTree(createResult.getResponse().getContentAsString());
         long employeeId = createdJson.get("employee").get("employeeId").asLong();
-        String tempPassword = createdJson.get("temporaryPassword").asText();
+        String tempPassword = createdJson.get("temporaryPassword").asString();
 
         // 2. Newly created employee logs in with the one-time temp password and is forced to change it
         MvcResult empLogin = mockMvc.perform(post("/login")

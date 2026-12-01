@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Onboarding Templates - HR Portal</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <div class="header">
+        <div class="title-group">
+            <h1>Onboarding Task Templates</h1>
+            <p>These tasks are automatically copied into every newly created employee's onboarding checklist</p>
+        </div>
+        <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/onboarding}">Back to Onboarding Progress</a>
+    </div>
+
+    <div class="lifecycle-panel">
+        <div class="lifecycle-header">
+            <h3>Add Onboarding Template</h3>
+            <p>Specify who owns the task (Employee or HR) and how many days after joining it is due</p>
+        </div>
+        <form th:action="@{/ui/hr/onboarding/templates}" th:object="${templateForm}" method="post">
+            <div class="form-grid" style="margin-bottom: 12px;">
+                <div class="form-group">
+                    <label for="title">Task Title</label>
+                    <input type="text" id="title" th:field="*{title}" placeholder="e.g. Complete Security Training" required>
+                    <p class="error-msg" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></p>
+                </div>
+                <div class="form-group">
+                    <label for="owner">Task Owner</label>
+                    <select id="owner" th:field="*{owner}" required>
+                        <option th:each="ownerOption : ${owners}"
+                                th:value="${ownerOption}"
+                                th:text="${ownerOption.displayName}">
+                        </option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dueAfterDays">Due After Joining (Days)</label>
+                    <input type="number" id="dueAfterDays" th:field="*{dueAfterDays}" min="0" required>
+                    <p class="error-msg" th:if="${#fields.hasErrors('dueAfterDays')}" th:errors="*{dueAfterDays}"></p>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label for="description">Description (Optional)</label>
+                <textarea id="description" th:field="*{description}" rows="2" maxlength="500"
+                          placeholder="Instructions or details for completing this task..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">+ Add Template</button>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Owner</th>
+                    <th>Due After</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="template : ${templates}">
+                    <td style="font-weight: 600;" th:text="${template.title}"></td>
+                    <td th:text="${template.description != null ? template.description : '-'}"></td>
+                    <td>
+                        <span th:text="${template.owner.displayName}"
+                              th:class="${template.owner.name() == 'HR' ? 'badge badge-onboarding' : 'badge badge-exited'}">
+                        </span>
+                    </td>
+                    <td th:text="'+' + ${template.dueAfterDays} + ' day(s)'"></td>
+                    <td>
+                        <div class="actions-cell">
+                            <button type="button"
+                                    class="btn btn-secondary btn-sm"
+                                    th:attr="data-id=${template.id},data-title=${template.title},data-desc=${template.description},data-owner=${template.owner.name()},data-due=${template.dueAfterDays}"
+                                    onclick="openEditTemplateModal(this)">Edit</button>
+                            <form th:action="@{/ui/hr/onboarding/templates/{id}/delete(id=${template.id})}"
+                                  method="post"
+                                  style="display: inline;"
+                                  onsubmit="return confirm('Delete this onboarding template? Existing employee tasks will remain unaffected.');">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${#lists.isEmpty(templates)}" class="empty-state">
+        <p>No onboarding templates configured yet.</p>
+    </div>
+</div>
+
+<!-- Edit Template Modal -->
+<div id="editTemplateModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card">
+        <div class="header" style="margin-bottom: 16px; padding-bottom: 10px;">
+            <div class="title-group"><h1>Edit Onboarding Template</h1></div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeEditTemplateModal()">Close</button>
+        </div>
+        <form id="editTemplateForm" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <div class="form-stack">
+                <div class="form-group">
+                    <label for="editTplTitle">Title</label>
+                    <input type="text" id="editTplTitle" name="title" required>
+                </div>
+                <div class="form-group">
+                    <label for="editTplDesc">Description</label>
+                    <textarea id="editTplDesc" name="description" rows="2" maxlength="500"></textarea>
+                </div>
+                <div class="form-grid" style="margin-bottom: 0;">
+                    <div class="form-group">
+                        <label for="editTplOwner">Owner</label>
+                        <select id="editTplOwner" name="owner" required>
+                            <option value="EMPLOYEE">Employee</option>
+                            <option value="HR">HR</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editTplDue">Due After (Days)</label>
+                        <input type="number" id="editTplDue" name="dueAfterDays" min="0" required>
+                    </div>
+                </div>
+            </div>
+            <div class="form-actions" style="margin-top: 16px;">
+                <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeEditTemplateModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openEditTemplateModal(btn) {
+        document.getElementById("editTemplateForm").action = "/ui/hr/onboarding/templates/" + btn.dataset.id + "/edit";
+        document.getElementById("editTplTitle").value = btn.dataset.title || "";
+        document.getElementById("editTplDesc").value = btn.dataset.desc || "";
+        document.getElementById("editTplOwner").value = btn.dataset.owner || "EMPLOYEE";
+        document.getElementById("editTplDue").value = btn.dataset.due || "0";
+        document.getElementById("editTemplateModal").style.display = "flex";
+    }
+    function closeEditTemplateModal() {
+        document.getElementById("editTemplateModal").style.display = "none";
+    }
+</script>
+</body>
+</html>
