@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HR Portal — Animated Architecture Walkthrough (Phases 0–4)</title>
+  <title>HR Portal — Animated Architecture Walkthrough (Phases 0–5)</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -234,6 +234,7 @@
     .b-p2 { background: var(--success-soft); color: var(--success); }
     .b-p3 { background: var(--warn-soft); color: var(--warn); }
     .b-p4 { background: var(--primary-soft); color: var(--primary); }
+    .b-p5 { background: var(--danger-soft); color: var(--danger); }
 
     /* Interactive Checklist Simulator (Phase 4) */
     .ob-list { display: flex; flex-direction: column; gap: 8px; }
@@ -301,7 +302,7 @@
   <header class="topbar">
     <div>
       <h1>HR Portal — Animated Code Walkthrough</h1>
-      <p>Interactive visual guide to how your Spring Boot 4 codebase runs across Phases 0–4</p>
+      <p>Interactive visual guide to how your Spring Boot 4 codebase runs across Phases 0–5</p>
     </div>
     <div class="topbar-right">
       <div class="roadmap" title="Completed phases">
@@ -309,8 +310,8 @@
         <span class="phase-pill done">P1 Auth</span>
         <span class="phase-pill done">P2 Lifecycle</span>
         <span class="phase-pill done">P3 Leave</span>
-        <span class="phase-pill current">P4 Onboard</span>
-        <span class="phase-pill">P5 Offboard</span>
+        <span class="phase-pill done">P4 Onboard</span>
+        <span class="phase-pill current">P5 Offboard</span>
         <span class="phase-pill">P6 Polish</span>
       </div>
       <button class="btn" id="themeToggle">🌙 Dark Mode</button>
@@ -324,6 +325,7 @@
     <button class="tab-btn" data-tab="p2">Phase 2 · Lifecycle &amp; State Machine</button>
     <button class="tab-btn" data-tab="p3">Phase 3 · Leave Management</button>
     <button class="tab-btn" data-tab="p4">Phase 4 · Onboarding</button>
+    <button class="tab-btn" data-tab="p5">Phase 5 · Offboarding</button>
     <button class="tab-btn" data-tab="map">Database ER &amp; File Map</button>
   </nav>
 
@@ -1002,13 +1004,151 @@
     </div>
   </section>
 
-  <!-- ==================== TAB 6: ER & FILE MAP ==================== -->
+  <!-- ==================== TAB 6: PHASE 5 (OFFBOARDING) ==================== -->
+  <section id="tab-p5" class="panel">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 5A: Resignation, Exit Clearance &amp; Atomic Offboarding Closure</h2>
+          <p>Watch how <code>SeparationService</code> coordinates Employee status, Exit Checklist generation, <code>SessionRegistry</code> expiry, and pending Leave cancellation inside one transaction.</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <button class="btn btn-primary" id="p5-play">▶ Play</button>
+          <button class="btn" id="p5-prev">◀ Prev</button>
+          <button class="btn" id="p5-next">Next ▶</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn selected" data-p5-scenario="happy">1. Full Exit + Session Kill + Leave Cancel</button>
+        <button class="btn" data-p5-scenario="withdraw">2. Withdraw (NOTICE_PERIOD → ACTIVE)</button>
+        <button class="btn" data-p5-scenario="pending-tasks">3. Blocked While Tasks Pending (409)</button>
+        <button class="btn" data-p5-scenario="guard">4. Non-ACTIVE / Duplicate Guard (409)</button>
+        <span class="spacer"></span>
+        <div class="step-dots" id="p5-dots"></div>
+      </div>
+
+      <div class="stage-wrap">
+        <svg class="diagram" viewBox="0 0 980 280" id="svg-p5">
+          <path id="p5-e1" class="edge-line" d="M 150 82 L 200 82" marker-end="url(#arr)" />
+          <path id="p5-e2" class="edge-line" d="M 355 82 L 405 82" marker-end="url(#arr)" />
+          <path id="p5-e3" class="edge-line" d="M 565 82 L 615 82" marker-end="url(#arr)" />
+          <path id="p5-e4" class="edge-line" d="M 780 82 L 820 82" marker-end="url(#arr)" />
+          <path id="p5-e-close" class="edge-line" d="M 890 122 L 890 182" marker-end="url(#arr)" />
+          <path id="p5-e-side1" class="edge-line" d="M 810 218 L 620 218" marker-end="url(#arr)" />
+          <path id="p5-e-side2" class="edge-line" d="M 410 218 L 245 218" marker-end="url(#arr)" />
+
+          <g class="node-group" id="p5-n-sub" transform="translate(15,42)">
+            <rect class="node-rect" width="135" height="80" />
+            <text class="node-title" x="67" y="30">Employee Resigns</text>
+            <text class="node-sub" x="67" y="48">Must be ACTIVE</text>
+            <text class="node-sub" x="67" y="64">status = SUBMITTED</text>
+          </g>
+          <g class="node-group" id="p5-n-acc" transform="translate(200,42)">
+            <rect class="node-rect" width="155" height="80" />
+            <text class="node-title" x="77" y="30">HR Accepts</text>
+            <text class="node-sub" x="77" y="48">Emp → NOTICE_PERIOD</text>
+            <text class="node-sub" x="77" y="64">Clones exit_task</text>
+          </g>
+          <g class="node-group" id="p5-n-clr" transform="translate(405,42)">
+            <rect class="node-rect" width="160" height="80" />
+            <text class="node-title" x="80" y="30">Exit Clearance</text>
+            <text class="node-sub" x="80" y="48">Employee + HR mark</text>
+            <text class="node-sub" x="80" y="64">tasks DONE</text>
+          </g>
+          <g class="node-group" id="p5-n-chk" transform="translate(615,42)">
+            <rect class="node-rect" width="165" height="80" />
+            <text class="node-title" x="82" y="30">Check Pending == 0</text>
+            <text class="node-sub" x="82" y="48">Blocks 409 if any</text>
+            <text class="node-sub" x="82" y="64">exit_task is PENDING</text>
+          </g>
+          <g class="node-group" id="p5-n-comp" transform="translate(820,42)">
+            <rect class="node-rect" width="145" height="80" />
+            <text class="node-title" x="72" y="32">HR Completes</text>
+            <text class="node-sub" x="72" y="50">COMPLETED +</text>
+            <text class="node-sub" x="72" y="65">Employee EXITED</text>
+          </g>
+
+          <g class="node-group" id="p5-n-sess" transform="translate(810,182)">
+            <rect class="node-rect" width="155" height="72" />
+            <text class="node-title" x="77" y="28">Session Kill</text>
+            <text class="node-sub" x="77" y="46">users.enabled=false</text>
+            <text class="node-sub" x="77" y="61">SessionRegistry.expire</text>
+          </g>
+          <g class="node-group" id="p5-n-leave" transform="translate(410,182)">
+            <rect class="node-rect" width="210" height="72" />
+            <text class="node-title" x="105" y="28">Cancel Pending Leaves</text>
+            <text class="node-sub" x="105" y="46">LeaveRequestService cancels</text>
+            <text class="node-sub" x="105" y="61">all PENDING leave requests</text>
+          </g>
+          <g class="node-group" id="p5-n-keep" transform="translate(20,182)">
+            <rect class="node-rect" width="225" height="72" />
+            <text class="node-title" x="112" y="28">History Retained Read-Only</text>
+            <text class="node-sub" x="112" y="46">exit_date set · never deleted</text>
+            <text class="node-sub" x="112" y="61">HR view OK / edits blocked 409</text>
+          </g>
+
+          <g id="p5-packet" class="packet" transform="translate(82, 24)">
+            <circle r="11" fill="#2563eb" />
+            <circle r="16" fill="none" stroke="#2563eb" stroke-width="2" opacity="0.45" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="narrator" id="p5-narrator">
+        <div>
+          <div class="narrator-step" id="p5-step-label">STEP 1</div>
+          <div class="narrator-title" id="p5-title"></div>
+          <div class="narrator-body" id="p5-body"></div>
+        </div>
+        <div id="p5-files"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Phase 5B: Interactive Offboarding &amp; Exit Clearance Simulator</h2>
+          <p>Walk through submitting a resignation, accepting or withdrawing, completing the exit checklist, and firing the 4 atomic offboarding side effects!</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <button class="btn selected" id="sep-role-emp">Acting as: EMPLOYEE</button>
+          <button class="btn" id="sep-role-hr">Acting as: HR</button>
+          <button class="btn" id="sep-reset">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="controls-row" style="gap: 10px;">
+        <span style="font-size:0.82rem;">Employee: <strong id="sep-emp-status" class="code-tag">ACTIVE</strong></span>
+        <span style="font-size:0.82rem;">Separation: <strong id="sep-req-status" class="code-tag">NONE</strong></span>
+        <span style="font-size:0.82rem;">Login: <strong id="sep-login-status" class="code-tag">ENABLED</strong></span>
+        <span style="font-size:0.82rem;">Pending Leaves: <strong id="sep-leave-status" class="code-tag">1 PENDING</strong></span>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn btn-danger" id="sep-btn-submit">Submit Resignation</button>
+        <button class="btn btn-primary" id="sep-btn-accept">HR Accept</button>
+        <button class="btn" id="sep-btn-withdraw">Employee Withdraw</button>
+        <button class="btn btn-danger" id="sep-btn-complete">Complete Offboarding</button>
+      </div>
+
+      <div class="ob-list" id="sep-task-list"></div>
+
+      <div style="margin-top:12px;">
+        <div class="sm-log" id="sep-log">
+          <div class="sm-entry info">Start as EMPLOYEE → click "Submit Resignation", switch to HR → click "HR Accept", finish all 4 exit tasks, then click "Complete Offboarding"!</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 7: ER & FILE MAP ==================== -->
   <section id="tab-map" class="panel">
     <div class="card">
       <div class="card-header">
         <div>
-          <h2>Database Schema (Flyway V1–V4)</h2>
-          <p><code>V1</code> owns <code>employee</code>, <code>V2</code> adds <code>users</code>, <code>V3</code> adds leave tables, and <code>V4</code> adds onboarding templates &amp; tasks.</p>
+          <h2>Database Schema (Flyway V1–V5)</h2>
+          <p><code>V1</code> owns <code>employee</code>, <code>V2</code> adds <code>users</code>, <code>V3</code> adds leave tables, <code>V4</code> adds onboarding, and <code>V5</code> adds offboarding (<code>separation_request</code>, <code>exit_task_template</code>, <code>exit_task</code>).</p>
         </div>
       </div>
 
@@ -1083,6 +1223,18 @@
           <div class="er-row"><span class="er-col">title / owner / status / due_date</span><span class="er-type">TaskOwner / TaskStatus / DATE</span></div>
           <div class="er-row"><span class="er-col"><span class="fk">FK</span>verified_by / completed_at</span><span class="er-type">→ users(id) / TIMESTAMP</span></div>
         </div>
+
+        <div class="er-table">
+          <div class="er-head" style="background: var(--danger);">
+            <span>separation_request &amp; exit_task</span>
+            <span style="font-size:0.75rem; opacity:0.9;">V5__create_offboarding_tables.sql</span>
+          </div>
+          <div class="er-row"><span class="er-col"><span class="pk">PK</span>separation_request.id</span><span class="er-type">BIGINT AUTO_INCREMENT</span></div>
+          <div class="er-row"><span class="er-col"><span class="fk">FK</span>employee_id / requested &amp; approved_last_day</span><span class="er-type">→ employee / DATE</span></div>
+          <div class="er-row"><span class="er-col">status / hr_comment / decided_at</span><span class="er-type">SeparationStatus</span></div>
+          <div class="er-row"><span class="er-col">exit_task_template(title, owner, due_after_days)</span><span class="er-type">4 default rows seeded</span></div>
+          <div class="er-row"><span class="er-col"><span class="fk">FK</span>exit_task(separation_request_id, owner, status)</span><span class="er-type">TaskStatus / FK users</span></div>
+        </div>
       </div>
     </div>
 
@@ -1099,6 +1251,7 @@
           <button class="btn" data-file-filter="p2">Phase 2</button>
           <button class="btn" data-file-filter="p3">Phase 3</button>
           <button class="btn" data-file-filter="p4">Phase 4</button>
+          <button class="btn" data-file-filter="p5">Phase 5</button>
         </div>
       </div>
 
@@ -1641,6 +1794,187 @@
   });
   resetOb();
 
+  // ==================== PHASE 5A: OFFBOARDING PIPELINE ====================
+  createFlowPlayer({
+    svgId: "svg-p5", packetId: "p5-packet", dotsId: "p5-dots",
+    playId: "p5-play", prevId: "p5-prev", nextId: "p5-next",
+    narratorId: "p5-narrator", stepLabelId: "p5-step-label",
+    titleId: "p5-title", bodyId: "p5-body", filesId: "p5-files",
+    scenarioAttr: "data-p5-scenario",
+    scenarios: {
+      happy: [
+        { pos: [82, 24], nodes: ["p5-n-sub"], edges: [], title: "1. ACTIVE employee submits resignation", body: "SeparationService checks employee.status == ACTIVE, no other open separation exists, and requestedLastDay >= today.", files: ["SeparationService.java", "MeSeparationPageController.java"] },
+        { pos: [277, 24], nodes: ["p5-n-acc"], edges: ["p5-e1"], title: "2. HR accepts & generates exit checklist", body: "Sets approvedLastDay, moves separation SUBMITTED → ACCEPTED, moves employee ACTIVE → NOTICE_PERIOD, and clones exit_task_template rows.", files: ["SeparationService.java", "V5__create_offboarding_tables.sql"] },
+        { pos: [485, 24], nodes: ["p5-n-clr"], edges: ["p5-e2"], title: "3. Employee & HR complete exit tasks", body: "First DONE task auto-advances separation ACCEPTED → IN_CLEARANCE. Ownership checks block employee from doing HR tasks (403).", files: ["ExitTask.java", "HrSeparationPageController.java"] },
+        { pos: [697, 24], nodes: ["p5-n-chk"], edges: ["p5-e3"], title: "4. Pending exit tasks == 0 verified", body: "countBySeparationRequest_IdAndStatus(id, PENDING) must equal 0 before HR can finalize offboarding.", files: ["ExitTaskRepository.java"] },
+        { pos: [892, 24], nodes: ["p5-n-comp"], edges: ["p5-e4"], tone: "warn", title: "5. HR completes separation → COMPLETED & EXITED", body: "Inside ONE @Transactional commit: separation = COMPLETED, employee = EXITED, and exitDate = approvedLastDay.", files: ["SeparationService.java"] },
+        { pos: [887, 166], nodes: ["p5-n-sess"], edges: ["p5-e-close"], tone: "danger", title: "6. Account disabled & active sessions expired", body: "UserProvisioningService sets users.enabled = false and SessionManagementService calls expireNow() on SessionRegistry immediately.", files: ["UserProvisioningService.java", "SessionManagementService.java"] },
+        { pos: [132, 166], nodes: ["p5-n-leave", "p5-n-keep"], edges: ["p5-e-side1", "p5-e-side2"], tone: "success", title: "7. Pending leaves cancelled & record kept read-only", body: "LeaveRequestService cancels all PENDING leaves. Employee data is retained read-only for HR audits (never deleted).", files: ["LeaveRequestService.java", "EmployeeService.java"] }
+      ],
+      withdraw: [
+        { pos: [277, 24], nodes: ["p5-n-sub", "p5-n-acc"], edges: ["p5-e1"], tone: "warn", title: "1. Employee is in NOTICE_PERIOD (ACCEPTED / IN_CLEARANCE)", body: "Employee decides to stay before HR completes offboarding.", files: ["SeparationService.java"] },
+        { pos: [82, 24], nodes: ["p5-n-sub"], edges: [], tone: "success", title: "2. Withdrawn → Separation WITHDRAWN & Employee reverts to ACTIVE!", body: "Allowed from SUBMITTED, ACCEPTED, or IN_CLEARANCE. Once COMPLETED or REJECTED, withdrawal throws 409 InvalidStateException.", files: ["SeparationStatus.java", "EmployeeStatus.java"] }
+      ],
+      "pending-tasks": [
+        { pos: [697, 24], nodes: ["p5-n-clr", "p5-n-chk"], edges: ["p5-e3"], tone: "danger", title: "409 InvalidStateException: Exit tasks still PENDING", body: "HR cannot finalize offboarding until every exit task is at least DONE (employee & HR tasks).", files: ["SeparationService.java", "InvalidStateException.java"] }
+      ],
+      guard: [
+        { pos: [82, 24], nodes: ["p5-n-sub"], edges: [], tone: "danger", title: "409 InvalidStateException: Not ACTIVE or Duplicate Open Request", body: "ONBOARDING/NOTICE_PERIOD/EXITED employees cannot submit, and an employee can only have ONE open separation at a time.", files: ["SeparationService.java"] }
+      ]
+    }
+  });
+
+  // ==================== PHASE 5B: INTERACTIVE OFFBOARDING SIMULATOR ====================
+  let sepRole = "EMPLOYEE";
+  let sepEmpStatus = "ACTIVE";
+  let sepStatus = "NONE";
+  let sepLoginEnabled = true;
+  let sepPendingLeaves = 1;
+  let sepTasks = [];
+
+  function resetSep() {
+    sepEmpStatus = "ACTIVE";
+    sepStatus = "NONE";
+    sepLoginEnabled = true;
+    sepPendingLeaves = 1;
+    sepTasks = [];
+    renderSep();
+  }
+  function addSepLog(cls, msg) {
+    const log = document.getElementById("sep-log");
+    const el = document.createElement("div");
+    el.className = "sm-entry " + cls;
+    el.textContent = msg;
+    log.prepend(el);
+  }
+  function renderSep() {
+    document.getElementById("sep-emp-status").textContent = sepEmpStatus;
+    document.getElementById("sep-req-status").textContent = sepStatus;
+    document.getElementById("sep-login-status").textContent = sepLoginEnabled ? "ENABLED" : "DISABLED + SESSIONS EXPIRED";
+    document.getElementById("sep-leave-status").textContent = sepPendingLeaves === 1 ? "1 PENDING" : "0 (CANCELLED)";
+
+    const list = document.getElementById("sep-task-list");
+    if (sepTasks.length === 0) {
+      list.innerHTML = `<div class="sm-entry info" style="padding:8px;">No exit tasks yet (generated when HR accepts resignation).</div>`;
+      return;
+    }
+    list.innerHTML = sepTasks.map(t => {
+      const sCls = t.status === "VERIFIED" ? "b-p2" : t.status === "DONE" ? "b-p3" : "b-p0";
+      return `<div class="ob-row">
+        <div>
+          <strong style="font-size:0.86rem;">${t.title}</strong>
+          <div style="margin-top:3px; display:flex; gap:6px;">
+            <span class="badge b-p1">Owner: ${t.owner}</span>
+            <span class="badge ${sCls}">${t.status}</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" data-sep-act="done" data-sep-id="${t.id}">Mark Done</button>
+          <button class="btn btn-primary" data-sep-act="verify" data-sep-id="${t.id}">Verify</button>
+        </div>
+      </div>`;
+    }).join("");
+
+    list.querySelectorAll("[data-sep-act]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const act = btn.getAttribute("data-sep-act");
+        const t = sepTasks.find(x => x.id === Number(btn.getAttribute("data-sep-id")));
+        if (sepStatus !== "ACCEPTED" && sepStatus !== "IN_CLEARANCE") {
+          addSepLog("err", `✗ 409 InvalidStateException: Exit tasks frozen in status ${sepStatus}`);
+          return;
+        }
+        if (act === "done") {
+          if (sepRole !== t.owner) {
+            addSepLog("err", `✗ 403/409: Role ${sepRole} cannot complete ${t.owner}-owned exit task "${t.title}"`);
+            return;
+          }
+          if (t.status !== "PENDING") {
+            addSepLog("err", `✗ 409: "${t.title}" is already ${t.status}`);
+            return;
+          }
+          t.status = "DONE";
+          if (sepStatus === "ACCEPTED") { sepStatus = "IN_CLEARANCE"; }
+          addSepLog("ok", `✓ 200 (${sepRole}): "${t.title}" → DONE (Separation: ${sepStatus})`);
+        } else {
+          if (sepRole !== "HR") {
+            addSepLog("err", `✗ 403 Forbidden: Only HR can verify exit tasks`);
+            return;
+          }
+          if (t.status !== "DONE") {
+            addSepLog("err", `✗ 409: "${t.title}" must be DONE first`);
+            return;
+          }
+          t.status = "VERIFIED";
+          addSepLog("ok", `✓ 200 (HR): "${t.title}" → VERIFIED`);
+        }
+        renderSep();
+      });
+    });
+  }
+  document.getElementById("sep-role-emp").addEventListener("click", () => {
+    sepRole = "EMPLOYEE";
+    document.getElementById("sep-role-emp").classList.add("selected");
+    document.getElementById("sep-role-hr").classList.remove("selected");
+  });
+  document.getElementById("sep-role-hr").addEventListener("click", () => {
+    sepRole = "HR";
+    document.getElementById("sep-role-hr").classList.add("selected");
+    document.getElementById("sep-role-emp").classList.remove("selected");
+  });
+  document.getElementById("sep-btn-submit").addEventListener("click", () => {
+    if (sepRole !== "EMPLOYEE") { addSepLog("err", "✗ 403 Forbidden: Switch to EMPLOYEE to submit resignation."); return; }
+    if (sepEmpStatus !== "ACTIVE") { addSepLog("err", `✗ 409 InvalidStateException: Only ACTIVE employees can resign (currently ${sepEmpStatus}).`); return; }
+    if (sepStatus === "SUBMITTED" || sepStatus === "ACCEPTED" || sepStatus === "IN_CLEARANCE") {
+      addSepLog("err", "✗ 409 InvalidStateException: Only one open separation request allowed at a time."); return;
+    }
+    sepStatus = "SUBMITTED";
+    addSepLog("ok", "✓ 201 Created: Resignation SUBMITTED.");
+    renderSep();
+  });
+  document.getElementById("sep-btn-accept").addEventListener("click", () => {
+    if (sepRole !== "HR") { addSepLog("err", "✗ 403 Forbidden: Only HR can accept resignation."); return; }
+    if (sepStatus !== "SUBMITTED") { addSepLog("err", `✗ 409 InvalidStateException: Cannot accept from ${sepStatus}.`); return; }
+    sepStatus = "ACCEPTED";
+    sepEmpStatus = "NOTICE_PERIOD";
+    sepTasks = [
+      { id: 1, title: "Knowledge Transfer & Handover", owner: "EMPLOYEE", status: "PENDING" },
+      { id: 2, title: "Exit Interview Feedback", owner: "EMPLOYEE", status: "PENDING" },
+      { id: 3, title: "Collect Laptop & Badge", owner: "HR", status: "PENDING" },
+      { id: 4, title: "Revoke Email, VPN & Access", owner: "HR", status: "PENDING" }
+    ];
+    addSepLog("ok", "✓ 200 OK (HR): Separation ACCEPTED → Employee is NOTICE_PERIOD & 4 exit tasks generated!");
+    renderSep();
+  });
+  document.getElementById("sep-btn-withdraw").addEventListener("click", () => {
+    if (sepRole !== "EMPLOYEE") { addSepLog("err", "✗ 403 Forbidden: Only EMPLOYEE can withdraw."); return; }
+    if (sepStatus !== "SUBMITTED" && sepStatus !== "ACCEPTED" && sepStatus !== "IN_CLEARANCE") {
+      addSepLog("err", `✗ 409 InvalidStateException: Cannot withdraw from ${sepStatus}.`); return;
+    }
+    sepStatus = "WITHDRAWN";
+    if (sepEmpStatus === "NOTICE_PERIOD") { sepEmpStatus = "ACTIVE"; }
+    addSepLog("ok", "✓ 200 OK: Separation WITHDRAWN → Employee reverted to ACTIVE!");
+    renderSep();
+  });
+  document.getElementById("sep-btn-complete").addEventListener("click", () => {
+    if (sepRole !== "HR") { addSepLog("err", "✗ 403 Forbidden: Only HR can complete offboarding."); return; }
+    if (sepStatus !== "IN_CLEARANCE") { addSepLog("err", `✗ 409 InvalidStateException: Separation must be IN_CLEARANCE (currently ${sepStatus}).`); return; }
+    const pending = sepTasks.filter(t => t.status === "PENDING").length;
+    if (pending > 0) {
+      addSepLog("err", `✗ 409 InvalidStateException: ${pending} exit task(s) still PENDING — complete all exit tasks first!`); return;
+    }
+    sepStatus = "COMPLETED";
+    sepEmpStatus = "EXITED";
+    sepLoginEnabled = false;
+    sepPendingLeaves = 0;
+    addSepLog("ok", "✓ 200 COMPLETED: Employee EXITED, login disabled, SessionRegistry expired, and PENDING leaves CANCELLED!");
+    renderSep();
+  });
+  document.getElementById("sep-reset").addEventListener("click", () => {
+    resetSep();
+    addSepLog("info", "↺ Reset simulator back to ACTIVE employee.");
+  });
+  resetSep();
+
   // ==================== FILE MAP ====================
   const files = [
     { name: "V1__create_employee_table.sql", phase: "p0", desc: "Flyway migration creating the clean 'employee' table with BigDecimal salary, status enum column, manager self-FK, exit_date, and timestamps." },
@@ -1663,15 +1997,19 @@
     { name: "V4__create_onboarding_tables.sql", phase: "p4", desc: "Flyway V4 creating onboarding_task_template (with 4 starter templates) and onboarding_task tables." },
     { name: "TaskStatus & TaskOwner (common)", phase: "p4", desc: "Shared enums reused across Onboarding (Phase 4) and Offboarding (Phase 5); enforces PENDING → DONE → VERIFIED." },
     { name: "OnboardingTemplateService & OnboardingService", phase: "p4", desc: "Template CRUD, auto-generation of tasks on employee creation, owner-checked completion, HR verification, and automatic ONBOARDING → ACTIVE promotion." },
-    { name: "HrOnboarding* & MeOnboarding* Controllers + UI Pages", phase: "p4", desc: "HR Onboarding progress (/ui/hr/onboarding), per-employee checklist, template CRUD, Employee checklist (/ui/me/onboarding), and REST APIs." }
+    { name: "HrOnboarding* & MeOnboarding* Controllers + UI Pages", phase: "p4", desc: "HR onboarding overview (/ui/hr/onboarding), per-employee checklist, template CRUD, Employee checklist (/ui/me/onboarding), and REST APIs." },
+    { name: "V5__create_offboarding_tables.sql", phase: "p5", desc: "Flyway V5 creating separation_request, exit_task_template (with 4 starter templates), and exit_task tables." },
+    { name: "SeparationStatus & Entities (SeparationRequest, ExitTask*)", phase: "p5", desc: "State machine SUBMITTED → ACCEPTED → IN_CLEARANCE → COMPLETED (plus REJECTED/WITHDRAWN) and JPA entities." },
+    { name: "ExitTemplateService & SeparationService", phase: "p5", desc: "Manages resignation submission, withdrawal (reverting NOTICE_PERIOD → ACTIVE), HR accept/reject, exit checklist, and atomic exit (disables login, expires sessions, cancels pending leaves)." },
+    { name: "HrSeparation* & MeSeparation* Controllers + UI Pages", phase: "p5", desc: "HR queue/detail/templates (/ui/hr/separations/**), Employee resignation & clearance (/ui/me/separation), and /api/hr/** + /api/me/separations/** APIs." }
   ];
 
   function renderFiles(filter) {
     const list = document.getElementById("file-list");
     const filtered = filter === "all" ? files : files.filter(f => f.phase === filter);
     list.innerHTML = filtered.map(f => {
-      const label = f.phase === "p0" ? "Phase 0" : f.phase === "p1" ? "Phase 1" : f.phase === "p2" ? "Phase 2" : f.phase === "p3" ? "Phase 3" : "Phase 4";
-      const cls = f.phase === "p0" ? "b-p0" : f.phase === "p1" ? "b-p1" : f.phase === "p2" ? "b-p2" : f.phase === "p3" ? "b-p3" : "b-p4";
+      const label = f.phase === "p0" ? "Phase 0" : f.phase === "p1" ? "Phase 1" : f.phase === "p2" ? "Phase 2" : f.phase === "p3" ? "Phase 3" : f.phase === "p4" ? "Phase 4" : "Phase 5";
+      const cls = f.phase === "p0" ? "b-p0" : f.phase === "p1" ? "b-p1" : f.phase === "p2" ? "b-p2" : f.phase === "p3" ? "b-p3" : f.phase === "p4" ? "b-p4" : "b-p5";
       return `<div class="file-item">
         <div class="file-top"><span class="file-name">${f.name}</span><span class="badge ${cls}">${label}</span></div>
         <div class="file-desc">${f.desc}</div>

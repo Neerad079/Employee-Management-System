@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offboarding &amp; Separation Requests - HR Portal</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <div class="header">
+        <div class="title-group">
+            <h1>Offboarding &amp; Separations</h1>
+            <p th:text="${openCount} + ' open separation request(s) in progress'">Manage employee resignations and exit clearances</p>
+        </div>
+        <div class="actions-cell" style="flex-wrap: wrap;">
+            <a th:href="@{/ui/hr/separations(filter='OPEN')}"
+               th:class="${selectedFilter == 'OPEN' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}">Open</a>
+            <a th:href="@{/ui/hr/separations(filter='SUBMITTED')}"
+               th:class="${selectedFilter == 'SUBMITTED' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}">Submitted</a>
+            <a th:href="@{/ui/hr/separations(filter='ACCEPTED')}"
+               th:class="${selectedFilter == 'ACCEPTED' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}">Accepted</a>
+            <a th:href="@{/ui/hr/separations(filter='IN_CLEARANCE')}"
+               th:class="${selectedFilter == 'IN_CLEARANCE' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}">In Clearance</a>
+            <a th:href="@{/ui/hr/separations(filter='COMPLETED')}"
+               th:class="${selectedFilter == 'COMPLETED' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}">Completed</a>
+            <a th:href="@{/ui/hr/separations(filter='REJECTED')}"
+               th:class="${selectedFilter == 'REJECTED' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}">Rejected</a>
+            <a th:href="@{/ui/hr/separations(filter='WITHDRAWN')}"
+               th:class="${selectedFilter == 'WITHDRAWN' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}">Withdrawn</a>
+            <a th:href="@{/ui/hr/separations(filter='ALL')}"
+               th:class="${selectedFilter == 'ALL' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}">All</a>
+            <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/separations/templates}">Manage Exit Templates</a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Employee</th>
+                    <th>Employee Status</th>
+                    <th>Requested Last Day</th>
+                    <th>Approved Last Day</th>
+                    <th>Separation Status</th>
+                    <th>Reason</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="item : ${separations}">
+                    <td th:text="'#' + ${item.id}"></td>
+                    <td>
+                        <div style="font-weight: 600;" th:text="${item.employeeName}"></div>
+                        <div style="font-size: 0.76rem; color: #64748b;"
+                             th:text="${item.employeeCode + ' · ' + item.department}"></div>
+                    </td>
+                    <td>
+                        <span th:text="${item.employeeStatus.displayName}"
+                              th:class="${item.employeeStatus.name() == 'ACTIVE' ? 'badge badge-active'
+                                         : (item.employeeStatus.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
+                                         : (item.employeeStatus.name() == 'ONBOARDING' ? 'badge badge-onboarding'
+                                         : 'badge badge-exited'))}">
+                        </span>
+                    </td>
+                    <td th:text="${item.requestedLastDay}"></td>
+                    <td th:text="${item.approvedLastDay != null ? item.approvedLastDay : '-'}"></td>
+                    <td>
+                        <span th:text="${item.status.displayName}"
+                              th:class="${item.status.name() == 'COMPLETED' ? 'badge badge-active'
+                                         : (item.status.name() == 'SUBMITTED' || item.status.name() == 'ACCEPTED' || item.status.name() == 'IN_CLEARANCE' ? 'badge badge-notice'
+                                         : (item.status.name() == 'REJECTED' ? 'badge badge-rejected'
+                                         : 'badge badge-exited'))}">
+                        </span>
+                    </td>
+                    <td style="max-width: 240px;" th:text="${item.reason}"></td>
+                    <td>
+                        <a class="btn btn-primary btn-sm"
+                           th:href="@{/ui/hr/separations/{id}(id=${item.id})}">Review / Clearance</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${#lists.isEmpty(separations)}" class="empty-state">
+        <p>No separation requests found for this filter.</p>
+    </div>
+</div>
+
+</body>
+</html>

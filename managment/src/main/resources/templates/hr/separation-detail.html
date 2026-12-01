@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Separation &amp; Exit Clearance - HR Portal</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <div class="header">
+        <div class="title-group">
+            <h1 th:text="'Separation #' + ${sep.id} + ' — ' + ${sep.employeeName}">Separation Detail</h1>
+            <p th:text="${sep.department + ' · Employee Code ' + sep.employeeCode}"></p>
+        </div>
+        <div class="actions-cell">
+            <span th:text="${sep.status.displayName}"
+                  th:class="${sep.status.name() == 'COMPLETED' ? 'badge badge-active'
+                             : (sep.status.name() == 'SUBMITTED' || sep.status.name() == 'ACCEPTED' || sep.status.name() == 'IN_CLEARANCE' ? 'badge badge-notice'
+                             : (sep.status.name() == 'REJECTED' ? 'badge badge-rejected'
+                             : 'badge badge-exited'))}">
+            </span>
+            <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/separations}">Back to Offboarding</a>
+            <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/employees/{id}(id=${sep.employeeId})}">Employee Profile</a>
+        </div>
+    </div>
+
+    <table class="detail-table">
+        <tr>
+            <th>Employee Lifecycle Status</th>
+            <td>
+                <span th:text="${sep.employeeStatus.displayName}"
+                      th:class="${sep.employeeStatus.name() == 'ACTIVE' ? 'badge badge-active'
+                                 : (sep.employeeStatus.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
+                                 : 'badge badge-exited')}">
+                </span>
+            </td>
+        </tr>
+        <tr>
+            <th>Reason</th>
+            <td th:text="${sep.reason}"></td>
+        </tr>
+        <tr>
+            <th>Requested Last Working Day</th>
+            <td th:text="${sep.requestedLastDay}"></td>
+        </tr>
+        <tr>
+            <th>Approved Last Working Day</th>
+            <td th:text="${sep.approvedLastDay != null ? sep.approvedLastDay : '-'}"></td>
+        </tr>
+        <tr>
+            <th>HR Comment</th>
+            <td th:text="${sep.hrComment != null ? sep.hrComment : '-'}"></td>
+        </tr>
+        <tr>
+            <th>Submitted At</th>
+            <td th:text="${#temporals.format(sep.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+        </tr>
+        <tr th:if="${sep.decidedAt != null}">
+            <th>Decided At</th>
+            <td th:text="${#temporals.format(sep.decidedAt, 'yyyy-MM-dd HH:mm')}"></td>
+        </tr>
+    </table>
+
+    <!-- SUBMITTED: Accept or Reject -->
+    <div th:if="${sep.status.name() == 'SUBMITTED'}" class="split-grid" style="margin-bottom: 24px;">
+        <div class="lifecycle-panel" style="margin-bottom: 0;">
+            <div class="lifecycle-header">
+                <h3>Accept Resignation</h3>
+                <p>Moves employee to Notice Period and generates exit checklist tasks</p>
+            </div>
+            <form th:action="@{/ui/hr/separations/{id}/accept(id=${sep.id})}" method="post">
+                <div class="form-stack">
+                    <div class="form-group">
+                        <label for="approvedLastDay">Approved Last Working Day</label>
+                        <input type="date" id="approvedLastDay" name="approvedLastDay"
+                               th:value="${sep.requestedLastDay}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="acceptComment">HR Comment (Optional)</label>
+                        <textarea id="acceptComment" name="hrComment" rows="2" maxlength="500"
+                                  placeholder="Handover expectations or notice terms..."></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="margin-top: 12px;">
+                    Accept &amp; Generate Exit Checklist
+                </button>
+            </form>
+        </div>
+
+        <div class="lifecycle-panel" style="margin-bottom: 0;">
+            <div class="lifecycle-header">
+                <h3>Reject Resignation</h3>
+                <p>Employee remains Active; a written comment is mandatory</p>
+            </div>
+            <form th:action="@{/ui/hr/separations/{id}/reject(id=${sep.id})}" method="post">
+                <div class="form-group">
+                    <label for="rejectComment">Rejection Reason (Mandatory)</label>
+                    <textarea id="rejectComment" name="hrComment" rows="4" maxlength="500"
+                              placeholder="Explain why this request is being declined..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-danger" style="margin-top: 12px;">
+                    Reject Separation Request
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ACCEPTED / IN_CLEARANCE / COMPLETED Exit Checklist -->
+    <div th:if="${sep.status.name() == 'ACCEPTED' or sep.status.name() == 'IN_CLEARANCE' or sep.status.name() == 'COMPLETED'}">
+        <div class="lifecycle-panel">
+            <div class="lifecycle-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h3>Exit Clearance Checklist</h3>
+                    <p th:text="${detail.completedTaskCount() + ' of ' + #lists.size(exitTasks) + ' exit tasks done'}"></p>
+                </div>
+                <div class="actions-cell">
+                    <form th:if="${sep.status.name() == 'ACCEPTED'}"
+                          th:action="@{/ui/hr/separations/{id}/start-clearance(id=${sep.id})}"
+                          method="post" style="display: inline;">
+                        <button type="submit" class="btn btn-secondary btn-sm">Move to In Clearance</button>
+                    </form>
+                    <strong th:text="${detail.progressPercent() + '%'}" style="font-size: 1.05rem;">0%</strong>
+                </div>
+            </div>
+            <div class="progress-bar-wrap" style="height: 10px;">
+                <div class="progress-bar-fill" th:style="'width:' + ${detail.progressPercent()} + '%'"></div>
+            </div>
+        </div>
+
+        <div class="table-responsive" style="margin-bottom: 20px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Exit Task</th>
+                        <th>Owner</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Completed / Verified</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="task : ${exitTasks}">
+                        <td>
+                            <div style="font-weight: 600;" th:text="${task.title}"></div>
+                            <div th:if="${task.description != null}"
+                                 style="font-size: 0.78rem; color: #64748b;"
+                                 th:text="${task.description}"></div>
+                        </td>
+                        <td>
+                            <span th:text="${task.owner.displayName}"
+                                  th:class="${task.owner.name() == 'HR' ? 'badge badge-onboarding' : 'badge badge-exited'}">
+                            </span>
+                        </td>
+                        <td th:text="${task.dueDate}"></td>
+                        <td>
+                            <span th:text="${task.status.displayName}"
+                                  th:class="${task.status.name() == 'VERIFIED' ? 'badge badge-active'
+                                             : (task.status.name() == 'DONE' ? 'badge badge-notice'
+                                             : 'badge badge-exited')}">
+                            </span>
+                        </td>
+                        <td style="font-size: 0.78rem; color: #64748b;">
+                            <div th:if="${task.completedAt != null}"
+                                 th:text="'Done: ' + ${#temporals.format(task.completedAt, 'yyyy-MM-dd HH:mm')}"></div>
+                            <div th:if="${task.verifiedByEmail != null}"
+                                 th:text="'Verified by: ' + ${task.verifiedByEmail}"></div>
+                            <span th:if="${task.completedAt == null and task.verifiedByEmail == null}">-</span>
+                        </td>
+                        <td>
+                            <div class="actions-cell" th:if="${sep.status.name() != 'COMPLETED'}">
+                                <form th:if="${task.owner.name() == 'HR' and task.status.name() == 'PENDING'}"
+                                      th:action="@{/ui/hr/separations/tasks/{id}/complete(id=${task.id})}"
+                                      method="post" style="display: inline;">
+                                    <input type="hidden" name="separationId" th:value="${sep.id}">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Mark Done</button>
+                                </form>
+                                <form th:if="${task.status.name() == 'DONE'}"
+                                      th:action="@{/ui/hr/separations/tasks/{id}/verify(id=${task.id})}"
+                                      method="post" style="display: inline;">
+                                    <input type="hidden" name="separationId" th:value="${sep.id}">
+                                    <button type="submit" class="btn btn-primary btn-sm">Verify</button>
+                                </form>
+                                <span th:if="${task.owner.name() == 'EMPLOYEE' and task.status.name() == 'PENDING'}"
+                                      style="font-size: 0.78rem; color: #64748b;">Waiting on employee</span>
+                                <span th:if="${task.status.name() == 'VERIFIED'}"
+                                      style="font-size: 0.78rem; color: #15803d; font-weight: 600;">Verified</span>
+                            </div>
+                            <span th:if="${sep.status.name() == 'COMPLETED'}" style="font-size: 0.78rem; color: #64748b;">Closed</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${sep.status.name() == 'IN_CLEARANCE'}" class="lifecycle-panel"
+             style="border-left: 4px solid #dc2626;">
+            <div class="lifecycle-header">
+                <h3>Finalize Offboarding</h3>
+                <p>Completing offboarding marks the employee <strong>EXITED</strong>, disables their login account, expires all active sessions immediately, and cancels any <strong>PENDING</strong> leave requests. All exit tasks must be marked Done first.</p>
+            </div>
+            <form th:action="@{/ui/hr/separations/{id}/complete(id=${sep.id})}"
+                  method="post"
+                  onsubmit="return confirm('Complete offboarding now? This disables the employee login immediately and cannot be undone.');">
+                <button type="submit" class="btn btn-danger"
+                        th:disabled="${!detail.allExitTasksDone()}">
+                    Complete Offboarding &amp; Disable Account
+                </button>
+                <span th:if="${!detail.allExitTasksDone()}"
+                      style="margin-left: 10px; font-size: 0.82rem; color: #b91c1c;">
+                    Complete all pending exit tasks first.
+                </span>
+            </form>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
