@@ -10,6 +10,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -56,6 +57,39 @@ class AdminUserSeederTest {
         );
         disabledSeeder.run(new DefaultApplicationArguments());
 
+        verify(userAccountRepository, never()).save(any());
+    }
+
+    @Test
+    void failsWhenNoHrExistsAndNoCredentialsConfigured() {
+        when(userAccountRepository.existsByRole(Role.HR)).thenReturn(false);
+
+        AdminUserSeeder seeder = new AdminUserSeeder(userAccountRepository, passwordEncoder, true, "", "");
+
+        assertThatThrownBy(() -> seeder.run(new DefaultApplicationArguments()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("DEFAULT_HR_PASSWORD");
+        verify(userAccountRepository, never()).save(any());
+    }
+
+    @Test
+    void skipsWhenNoCredentialsConfiguredButHrAlreadyExists() {
+        when(userAccountRepository.existsByRole(Role.HR)).thenReturn(true);
+
+        AdminUserSeeder seeder = new AdminUserSeeder(userAccountRepository, passwordEncoder, true, null, null);
+        seeder.run(new DefaultApplicationArguments());
+
+        verify(userAccountRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsShortSeedPassword() {
+        when(userAccountRepository.existsByEmailIgnoreCase("hr@company.com")).thenReturn(false);
+
+        AdminUserSeeder seeder = new AdminUserSeeder(userAccountRepository, passwordEncoder, true, "hr@company.com", "short");
+
+        assertThatThrownBy(() -> seeder.run(new DefaultApplicationArguments()))
+                .isInstanceOf(IllegalStateException.class);
         verify(userAccountRepository, never()).save(any());
     }
 }

@@ -285,11 +285,13 @@ managment/src/main/java/employee/managment/
 
 ## Environment Variables & First HR Account
 
-On startup, `AdminUserSeeder` runs when `app.seed.hr.enabled=true` and `users` contains zero `ROLE_HR` accounts, creating the initial HR administrator from configuration.
+On startup, `AdminUserSeeder` creates the first HR administrator from `DEFAULT_HR_EMAIL` and `DEFAULT_HR_PASSWORD` when `app.seed.hr.enabled=true` and that account does not exist yet.
 
-> **Local Dev Default Credentials ONLY** (change/override via environment variables before any deployed environment!):
-> - **Email:** `hr@company.com`
-> - **Password:** `HrAdmin@123`
+> **There are no built-in credentials.** Before the first start, set both variables yourself (password at least 8 characters). If no HR account exists and they are not set, the app refuses to start and says so. Once an HR account exists you can unset them.
+>
+> ```powershell
+> $env:DEFAULT_HR_EMAIL = "you@example.com"; $env:DEFAULT_HR_PASSWORD = "<choose-a-strong-password>"
+> ```
 
 | Variable | Default (`application.yaml`) | Purpose |
 | :--- | :--- | :--- |
@@ -298,8 +300,8 @@ On startup, `AdminUserSeeder` runs when `app.seed.hr.enabled=true` and `users` c
 | `DB_USERNAME` | `root` | MySQL username |
 | `DB_PASSWORD` | `password` | MySQL password |
 | `SEED_HR_ENABLED` | `true` | Seed initial HR account when none exists |
-| `DEFAULT_HR_EMAIL` | `hr@company.com` | Initial HR admin email |
-| `DEFAULT_HR_PASSWORD` | `HrAdmin@123` | Initial HR admin password |
+| `DEFAULT_HR_EMAIL` | *(none, required on first start)* | Initial HR admin email |
+| `DEFAULT_HR_PASSWORD` | *(none, required on first start)* | Initial HR admin password (8+ characters) |
 | `APP_MAIL_ENABLED` | `false` | Enable SMTP email delivery (`true` / `false`) |
 | `APP_BRAND_NAME` | `Orbit` | Product name shown in titles, sidebar and login |
 | `APP_BRAND_TAGLINE` | `Employee Lifecycle Portal` | Tagline under the brand name |
@@ -325,7 +327,7 @@ From the `managment/` directory:
 ./mvnw spring-boot:run
 ```
 
-Open **`http://localhost:8080/login`** and sign in with the seeded HR account (`hr@company.com` / `HrAdmin@123` in local dev).
+Open **`http://localhost:8080/login`** and sign in with the HR account you set through `DEFAULT_HR_EMAIL` / `DEFAULT_HR_PASSWORD`.
 
 ---
 
@@ -368,12 +370,12 @@ Open **`http://localhost:8080/login`** and sign in with the seeded HR account (`
 CSRF stays enabled for session-authenticated endpoints (including `/api/**` when called alongside HTTP Basic/cookies). For mutating API calls (`POST`, `PUT`, `DELETE`):
 
 ```bash
-# 1. Fetch CSRF token & save session cookie (example uses local-dev HR credentials)
-curl -c cookies.txt -u hr@company.com:HrAdmin@123 http://localhost:8080/api/csrf
+# 1. Fetch CSRF token & save session cookie (use your own HR email and password)
+curl -c cookies.txt -u "$HR_EMAIL:$HR_PASSWORD" http://localhost:8080/api/csrf
 # Response: {"headerName":"X-CSRF-TOKEN","parameterName":"_csrf","token":"<TOKEN>"}
 
 # 2. Send mutating request with cookie + X-CSRF-TOKEN header
-curl -b cookies.txt -u hr@company.com:HrAdmin@123 \
+curl -b cookies.txt -u "$HR_EMAIL:$HR_PASSWORD" \
   -H "Content-Type: application/json" \
   -H "X-CSRF-TOKEN: <TOKEN>" \
   http://localhost:8080/api/hr/dashboard

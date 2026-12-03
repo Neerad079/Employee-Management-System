@@ -60,5 +60,6 @@ app:
   seed:
     hr:
       enabled: ${SEED_HR_ENABLED:true}
-      email: ${DEFAULT_HR_EMAIL:hr@company.com}
-      password: ${DEFAULT_HR_PASSWORD:HrAdmin@123}
+      # No built-in credentials: set both before the first start (only used while no HR account exists)
+      email: ${DEFAULT_HR_EMAIL:}
+      password: ${DEFAULT_HR_PASSWORD:}

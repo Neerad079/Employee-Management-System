@@ -15,6 +15,7 @@ import java.util.Locale;
 public class AdminUserSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminUserSeeder.class);
+    private static final int MIN_PASSWORD_LENGTH = 8;
 
     private final UserAccountRepository userAccountRepository;
     private final PasswordEncoder passwordEncoder;
@@ -26,8 +27,8 @@ public class AdminUserSeeder implements ApplicationRunner {
             UserAccountRepository userAccountRepository,
             PasswordEncoder passwordEncoder,
             @Value("${app.seed.hr.enabled:true}") boolean seedEnabled,
-            @Value("${app.seed.hr.email:hr@company.com}") String hrEmail,
-            @Value("${app.seed.hr.password:HrAdmin@123}") String hrPassword) {
+            @Value("${app.seed.hr.email:}") String hrEmail,
+            @Value("${app.seed.hr.password:}") String hrPassword) {
         this.userAccountRepository = userAccountRepository;
         this.passwordEncoder = passwordEncoder;
         this.seedEnabled = seedEnabled;
@@ -41,9 +42,25 @@ public class AdminUserSeeder implements ApplicationRunner {
         if (!seedEnabled) {
             return;
         }
+        boolean credentialsConfigured = hrEmail != null && !hrEmail.isBlank()
+                && hrPassword != null && !hrPassword.isBlank();
+        if (!credentialsConfigured) {
+            if (userAccountRepository.existsByRole(Role.HR)) {
+                return;
+            }
+            throw new IllegalStateException(
+                    "No HR account exists and no initial HR credentials are configured. "
+                            + "Set DEFAULT_HR_EMAIL and DEFAULT_HR_PASSWORD (at least "
+                            + MIN_PASSWORD_LENGTH + " characters), or set SEED_HR_ENABLED=false.");
+        }
+
         String normalizedEmail = hrEmail.trim().toLowerCase(Locale.ROOT);
         if (userAccountRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             return;
+        }
+        if (hrPassword.length() < MIN_PASSWORD_LENGTH) {
+            throw new IllegalStateException(
+                    "DEFAULT_HR_PASSWORD must be at least " + MIN_PASSWORD_LENGTH + " characters");
         }
 
         UserAccount admin = UserAccount.builder()
