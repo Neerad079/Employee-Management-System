@@ -1,5 +1,7 @@
 package employee.managment.leave;
 
+import employee.managment.audit.AuditAction;
+import employee.managment.audit.AuditService;
 import employee.managment.auth.CurrentUserService;
 import employee.managment.auth.CustomUserDetails;
 import employee.managment.auth.UserAccount;
@@ -12,6 +14,7 @@ import employee.managment.employee.EmployeeRepository;
 import employee.managment.employee.EmployeeStatus;
 import employee.managment.leave.dto.ApplyLeaveRequest;
 import employee.managment.leave.dto.LeaveRequestResponse;
+import employee.managment.notification.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -39,6 +42,8 @@ public class LeaveRequestService {
     private final UserAccountRepository userAccountRepository;
     private final WorkingDaysCalculator workingDaysCalculator;
     private final CurrentUserService currentUserService;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
     private final Clock clock;
 
     @Autowired
@@ -49,10 +54,12 @@ public class LeaveRequestService {
             EmployeeRepository employeeRepository,
             UserAccountRepository userAccountRepository,
             WorkingDaysCalculator workingDaysCalculator,
-            CurrentUserService currentUserService) {
+            CurrentUserService currentUserService,
+            AuditService auditService,
+            NotificationService notificationService) {
         this(leaveRequestRepository, leaveBalanceRepository, leaveTypeRepository,
                 employeeRepository, userAccountRepository, workingDaysCalculator,
-                currentUserService, Clock.systemDefaultZone());
+                currentUserService, auditService, notificationService, Clock.systemDefaultZone());
     }
 
     LeaveRequestService(
@@ -63,6 +70,8 @@ public class LeaveRequestService {
             UserAccountRepository userAccountRepository,
             WorkingDaysCalculator workingDaysCalculator,
             CurrentUserService currentUserService,
+            AuditService auditService,
+            NotificationService notificationService,
             Clock clock) {
         this.leaveRequestRepository = leaveRequestRepository;
         this.leaveBalanceRepository = leaveBalanceRepository;
@@ -71,6 +80,8 @@ public class LeaveRequestService {
         this.userAccountRepository = userAccountRepository;
         this.workingDaysCalculator = workingDaysCalculator;
         this.currentUserService = currentUserService;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
         this.clock = clock;
     }
 
@@ -186,7 +197,15 @@ public class LeaveRequestService {
         }
 
         leaveRequest.setStatus(LeaveStatus.CANCELLED);
-        return LeaveMapper.toLeaveRequestResponse(leaveRequestRepository.save(leaveRequest));
+        LeaveRequest saved = leaveRequestRepository.save(leaveRequest);
+        auditService.record(
+                AuditAction.LEAVE_CANCELLED,
+                "LEAVE_REQUEST",
+                saved.getId(),
+                "Employee cancelled " + saved.getLeaveType().getName()
+                        + " leave (" + saved.getStartDate() + " to " + saved.getEndDate() + ")"
+        );
+        return LeaveMapper.toLeaveRequestResponse(saved);
     }
 
     /**
@@ -237,7 +256,24 @@ public class LeaveRequestService {
         leaveRequest.setReviewerComment(trimToNull(comment));
         leaveRequest.setReviewedAt(LocalDateTime.now(clock));
 
-        return LeaveMapper.toLeaveRequestResponse(leaveRequestRepository.save(leaveRequest));
+        LeaveRequest saved = leaveRequestRepository.save(leaveRequest);
+        auditService.record(
+                AuditAction.LEAVE_APPROVED,
+                "LEAVE_REQUEST",
+                saved.getId(),
+                "Approved " + saved.getDays() + " day(s) of " + saved.getLeaveType().getName()
+                        + " for " + saved.getEmployee().getEmail()
+        );
+        notificationService.sendLeaveDecisionEmail(
+                saved.getEmployee().getEmail(),
+                saved.getEmployee().getFullName(),
+                saved.getLeaveType().getName(),
+                saved.getStartDate(),
+                saved.getEndDate(),
+                LeaveStatus.APPROVED,
+                saved.getReviewerComment()
+        );
+        return LeaveMapper.toLeaveRequestResponse(saved);
     }
 
     @Transactional
@@ -267,7 +303,24 @@ public class LeaveRequestService {
         leaveRequest.setReviewerComment(comment.trim());
         leaveRequest.setReviewedAt(LocalDateTime.now(clock));
 
-        return LeaveMapper.toLeaveRequestResponse(leaveRequestRepository.save(leaveRequest));
+        LeaveRequest saved = leaveRequestRepository.save(leaveRequest);
+        auditService.record(
+                AuditAction.LEAVE_REJECTED,
+                "LEAVE_REQUEST",
+                saved.getId(),
+                "Rejected " + saved.getLeaveType().getName()
+                        + " for " + saved.getEmployee().getEmail() + ": " + saved.getReviewerComment()
+        );
+        notificationService.sendLeaveDecisionEmail(
+                saved.getEmployee().getEmail(),
+                saved.getEmployee().getFullName(),
+                saved.getLeaveType().getName(),
+                saved.getStartDate(),
+                saved.getEndDate(),
+                LeaveStatus.REJECTED,
+                saved.getReviewerComment()
+        );
+        return LeaveMapper.toLeaveRequestResponse(saved);
     }
 
     /**

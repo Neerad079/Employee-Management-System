@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="|Projects · ${brandName}|">Projects</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="page">
+    <div th:if="${successMessage}" class="alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" role="alert" th:text="${errorMessage}"></div>
+
+    <header class="page-bar">
+        <div>
+            <h1>Projects</h1>
+            <p class="page-sub">Charge codes people book hours against. Closed projects keep their history but take no new hours.</p>
+        </div>
+    </header>
+
+    <div class="grid-2-1">
+        <section class="panel panel-flush">
+            <div class="section-header">
+                <h2>All projects</h2>
+                <span class="sub" th:text="${projects.size() == 1} ? '1 project' : |${projects.size()} projects|"></span>
+            </div>
+            <p th:if="${projects.isEmpty()}" class="empty-state">No projects yet. Create one to start booking hours.</p>
+            <div class="table-responsive" th:if="${!projects.isEmpty()}">
+                <table>
+                    <thead>
+                    <tr><th scope="col">Code</th><th scope="col">Project</th><th scope="col">Default billing</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="p : ${projects}" th:classappend="${!p.active()} ? 'muted'">
+                        <td><strong th:text="${p.code()}">INT-BENCH</strong></td>
+                        <td><span th:text="${p.name()}">Internal</span><span class="cell-sub" th:if="${p.clientName() != null}" th:text="${p.clientName()}">Client</span></td>
+                        <td><span th:class="${p.defaultBillingType().name() == 'MONETIZED'} ? 'badge badge-money' : 'badge badge-exited'"
+                                  th:text="${p.defaultBillingType().displayName}">Monetized</span></td>
+                        <td><span th:class="${p.active()} ? 'badge badge-active' : 'badge badge-exited'"
+                                  th:text="${p.active()} ? 'Open' : 'Closed'">Open</span></td>
+                        <td style="text-align:right">
+                            <form th:action="@{/ui/hr/projects/{id}/active(id=${p.id()})}" method="post">
+                                <input type="hidden" name="value" th:value="${!p.active()}">
+                                <button type="submit" class="btn btn-ghost btn-sm" th:text="${p.active()} ? 'Close' : 'Reopen'">Close</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="section-header"><h2>New project</h2></div>
+            <form th:action="@{/ui/hr/projects}" th:object="${projectForm}" method="post" class="form-stack">
+                <div class="form-group">
+                    <label for="code">Code</label>
+                    <input type="text" id="code" th:field="*{code}" maxlength="30" placeholder="ACME-WEB" required
+                           aria-describedby="code-help" style="text-transform:uppercase">
+                    <p class="helper-msg" id="code-help">Letters, numbers, hyphen or underscore. Saved in capitals.</p>
+                    <p class="error-msg" th:if="${#fields.hasErrors('code')}" th:errors="*{code}"></p>
+                </div>
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" th:field="*{name}" maxlength="150" required>
+                    <p class="error-msg" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
+                </div>
+                <div class="form-group">
+                    <label for="clientName">Client <span class="muted" style="font-weight:400">Optional</span></label>
+                    <input type="text" id="clientName" th:field="*{clientName}" maxlength="150">
+                    <p class="error-msg" th:if="${#fields.hasErrors('clientName')}" th:errors="*{clientName}"></p>
+                </div>
+                <fieldset class="form-group" style="border:0">
+                    <legend style="font-size:13px; font-weight:600; color:var(--ink-2); margin-bottom:6px">Default billing</legend>
+                    <div class="segmented">
+                        <th:block th:each="bt : ${billingTypes}">
+                            <input type="radio" name="defaultBillingType" th:id="|pbt-${bt.name()}|" th:value="${bt.name()}"
+                                   th:checked="${projectForm.defaultBillingType == bt}">
+                            <label th:for="|pbt-${bt.name()}|" th:text="${bt.displayName}">Monetized</label>
+                        </th:block>
+                    </div>
+                    <p class="helper-msg">Pre-selected when someone picks this project. They can change it per entry.</p>
+                </fieldset>
+                <button type="submit" class="btn btn-primary">Create project</button>
+            </form>
+        </section>
+    </div>
+</main>
+
+</body>
+</html>

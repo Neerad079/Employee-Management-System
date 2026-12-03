@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile - HR Portal</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title th:text="|My Profile · ${brandName}|">My Profile</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
 </head>
 <body>
 
@@ -71,7 +71,7 @@
     <div class="lifecycle-panel">
         <div class="lifecycle-header">
             <h3>Update Contact Phone Number</h3>
-            <p>Enter a valid 10-digit Indian mobile number starting with 6–9</p>
+            <p>Enter a valid 10-digit Indian mobile number starting with 6, 7, 8 or 9</p>
         </div>
 
         <form th:action="@{/ui/me/profile/phone}" th:object="${phoneForm}" method="post">

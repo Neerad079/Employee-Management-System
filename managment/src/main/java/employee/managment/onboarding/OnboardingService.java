@@ -1,5 +1,7 @@
 package employee.managment.onboarding;
 
+import employee.managment.audit.AuditAction;
+import employee.managment.audit.AuditService;
 import employee.managment.auth.CurrentUserService;
 import employee.managment.auth.CustomUserDetails;
 import employee.managment.auth.UserAccount;
@@ -11,6 +13,7 @@ import employee.managment.common.exception.ResourceNotFoundException;
 import employee.managment.employee.Employee;
 import employee.managment.employee.EmployeeRepository;
 import employee.managment.employee.EmployeeStatus;
+import employee.managment.notification.NotificationService;
 import employee.managment.onboarding.dto.EmployeeOnboardingSummary;
 import employee.managment.onboarding.dto.OnboardingTaskResponse;
 import org.springframework.security.access.AccessDeniedException;
@@ -34,18 +37,24 @@ public class OnboardingService {
     private final EmployeeRepository employeeRepository;
     private final UserAccountRepository userAccountRepository;
     private final CurrentUserService currentUserService;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     public OnboardingService(
             OnboardingTaskTemplateRepository templateRepository,
             OnboardingTaskRepository taskRepository,
             EmployeeRepository employeeRepository,
             UserAccountRepository userAccountRepository,
-            CurrentUserService currentUserService) {
+            CurrentUserService currentUserService,
+            AuditService auditService,
+            NotificationService notificationService) {
         this.templateRepository = templateRepository;
         this.taskRepository = taskRepository;
         this.employeeRepository = employeeRepository;
         this.userAccountRepository = userAccountRepository;
         this.currentUserService = currentUserService;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -217,6 +226,13 @@ public class OnboardingService {
             if (totalTasks > 0 && unverifiedTasks == 0) {
                 employee.setStatus(EmployeeStatus.ACTIVE);
                 employeeRepository.save(employee);
+                auditService.record(
+                        AuditAction.ONBOARDING_COMPLETED,
+                        "EMPLOYEE",
+                        employee.getEmployeeId(),
+                        "All " + totalTasks + " onboarding tasks verified; promoted " + employee.getEmail() + " to ACTIVE"
+                );
+                notificationService.sendOnboardingCompletedEmail(employee.getEmail(), employee.getFullName());
             }
         }
 

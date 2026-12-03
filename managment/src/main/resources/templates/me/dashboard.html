@@ -5,55 +5,142 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Employee Portal - HR Portal</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title th:text="|My Portal · ${brandName}|">My Portal</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
 </head>
 <body>
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<div class="container" style="max-width: 900px;">
-    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
-    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+<main class="page"
+      th:with="hour=${#temporals.hour(#temporals.createNow())},
+               greeting=${hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening')}">
 
-    <div class="header">
-        <div class="title-group">
-            <h1 th:text="${profile != null ? 'Welcome, ' + profile.fullName() : 'Welcome to Your Employee Portal'}">
-                Welcome to Your Employee Portal
-            </h1>
-            <p th:text="'Signed in as ' + ${userEmail}">Signed in</p>
+    <div th:if="${successMessage}" class="alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" role="alert" th:text="${errorMessage}"></div>
+
+    <header class="page-bar">
+        <div class="greeting" style="margin:0">
+            <h1 th:text="${profile != null ? greeting + ', ' + profile.firstName : greeting}">Good morning</h1>
+            <p th:if="${profile != null}">
+                <span th:text="${profile.fullName()}">Name</span>,
+                <span th:text="|${profile.designation} in ${profile.department}|">Designation</span>
+                <span th:text="${profile.status.displayName}"
+                      th:class="${profile.status.name() == 'ACTIVE' ? 'badge badge-active'
+                                 : (profile.status.name() == 'ONBOARDING' ? 'badge badge-onboarding'
+                                 : (profile.status.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
+                                 : 'badge badge-exited'))}" style="margin-left:6px">Active</span>
+            </p>
+            <p th:if="${profile == null}" th:text="|Signed in as ${userEmail}|">Signed in</p>
         </div>
-        <div class="actions-cell">
-            <span th:if="${profile != null}"
-                  th:text="${profile.status.displayName}"
-                  th:class="${profile.status.name() == 'ACTIVE' ? 'badge badge-active'
-                             : (profile.status.name() == 'ONBOARDING' ? 'badge badge-onboarding'
-                             : (profile.status.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
-                             : 'badge badge-exited'))}">
+        <div class="page-actions">
+            <a class="btn btn-secondary" th:href="@{/ui/me/leaves}"><i class="ph ph-calendar-plus" aria-hidden="true"></i>Apply for leave</a>
+            <a class="btn btn-primary" th:href="@{/ui/me/timesheet}"><i class="ph ph-clock" aria-hidden="true"></i>Log time</a>
+        </div>
+    </header>
+
+    <!-- This week's time card -->
+    <section th:if="${week != null}" style="margin-bottom: 22px;">
+        <div class="section-header">
+            <h2>This week's timesheet</h2>
+            <span th:replace="~{fragments/timecard :: stamp(${week.status()}, ${week.persisted()})}"></span>
+        </div>
+        <div th:replace="~{fragments/timecard :: card(${week})}"></div>
+        <div class="ts-summary" style="align-items:center; justify-content:space-between; margin-bottom:0">
+            <span>
+                <span class="ts-stat"><span class="v" th:text="${week.totals().monetizedText()}">0</span><span class="l">h monetized</span></span>
+                &nbsp;&nbsp;
+                <span class="ts-stat"><span class="v" th:text="${week.totals().nonMonetizedText()}">0</span><span class="l">h non-monetized</span></span>
             </span>
-            <a class="btn btn-secondary btn-sm" th:href="@{/change-password}">Change Password</a>
+            <a class="btn btn-secondary btn-sm" th:href="@{/ui/me/timesheet}"
+               th:text="${week.editable()} ? 'Fill in timesheet' : 'Open timesheet'">Fill in timesheet</a>
         </div>
-    </div>
+        <p th:if="${week.status().name() == 'REJECTED'}" class="alert-error" style="margin:12px 0 0"
+           th:text="|Returned by the People team: ${week.reviewerComment()}|">Returned</p>
+    </section>
 
-    <div class="info-grid">
-        <a class="info-card card-link" th:href="@{/ui/me/profile}">
-            <h3>My Profile</h3>
-            <p>View your employment details, reporting manager, status, and update your phone number.</p>
-        </a>
-        <a class="info-card card-link" th:href="@{/ui/me/leaves}">
-            <h3>Leave Management</h3>
-            <p>Check your yearly leave balances, view holidays, and submit or cancel leave requests.</p>
-        </a>
-        <a class="info-card card-link" th:href="@{/ui/me/onboarding}">
-            <h3>Onboarding Checklist</h3>
-            <p>Track and complete your assigned onboarding tasks until HR verifies them.</p>
-        </a>
-        <div class="info-card">
-            <h3>Separation &amp; Exit</h3>
-            <p>Submit or track a resignation request and clearance tasks. (Coming in Phase 5)</p>
+    <div class="grid-2-1">
+        <div class="stack">
+            <section class="panel panel-flush" th:if="${summary != null}">
+                <div class="section-header">
+                    <h2>Leave balance</h2>
+                    <a class="sub" th:href="@{/ui/me/leaves}">Requests and holidays</a>
+                </div>
+                <p th:if="${#lists.isEmpty(summary.leaveBalances())}" class="empty-state">
+                    No leave allocated for this year yet. The People team sets this up.
+                </p>
+                <div class="table-responsive" th:if="${!#lists.isEmpty(summary.leaveBalances())}">
+                    <table>
+                        <thead>
+                        <tr><th scope="col">Type</th><th scope="col" class="num">Left</th><th scope="col" class="num">Used</th><th scope="col" class="num">Allocated</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="bal : ${summary.leaveBalances()}">
+                            <td><strong th:text="${bal.leaveTypeName()}">Annual Leave</strong></td>
+                            <td class="num"><strong th:text="${bal.remaining()}">12</strong></td>
+                            <td class="num" th:text="${bal.used()}">0</td>
+                            <td class="num" th:text="${bal.allocated()}">12</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="helper-msg" style="padding: 0 20px 14px" th:if="${summary.pendingLeaveRequests() > 0}"
+                   th:text="${summary.pendingLeaveRequests() == 1} ? '1 request is waiting for approval.' : |${summary.pendingLeaveRequests()} requests are waiting for approval.|"></p>
+            </section>
+
+            <section class="panel" th:if="${summary != null and summary.onboardingTotalTasks() > 0 and summary.onboardingVerifiedTasks() < summary.onboardingTotalTasks()}">
+                <div class="section-header">
+                    <h2>Onboarding</h2>
+                    <a class="sub" th:href="@{/ui/me/onboarding}">Open checklist</a>
+                </div>
+                <p><strong th:text="|${summary.onboardingVerifiedTasks()} of ${summary.onboardingTotalTasks()}|">0 of 4</strong>
+                    <span class="muted">tasks verified by the People team</span></p>
+                <div class="progress-bar-wrap" style="margin-top:10px" role="progressbar"
+                     th:attr="aria-valuenow=${summary.onboardingVerifiedTasks()},aria-valuemax=${summary.onboardingTotalTasks()}" aria-valuemin="0">
+                    <div class="progress-bar-fill" th:style="|width:${summary.onboardingVerifiedTasks() * 100 / summary.onboardingTotalTasks()}%|"></div>
+                </div>
+            </section>
+
+            <section class="panel danger-zone" th:if="${summary != null and summary.hasOpenSeparation()}">
+                <div class="section-header">
+                    <h2>Resignation</h2>
+                    <span class="badge badge-notice" th:text="${summary.openSeparationStatus().displayName}">Submitted</span>
+                </div>
+                <p class="helper-msg" style="margin-bottom:12px">Track acceptance and finish your exit checklist.</p>
+                <a class="btn btn-secondary btn-sm" th:href="@{/ui/me/separation}">Open exit checklist</a>
+            </section>
         </div>
+
+        <aside class="stack">
+            <section class="panel" th:if="${summary != null}">
+                <div class="section-header"><h2>Holidays</h2></div>
+                <p th:if="${#lists.isEmpty(summary.upcomingHolidays())}" class="helper-msg">No upcoming holidays.</p>
+                <ul class="date-list" th:if="${!#lists.isEmpty(summary.upcomingHolidays())}">
+                    <li th:each="hol : ${summary.upcomingHolidays()}">
+                        <span class="date-tile" aria-hidden="true">
+                            <span class="m" th:text="${#temporals.format(hol.holidayDate(), 'MMM')}">Dec</span>
+                            <span class="d" th:text="${#temporals.format(hol.holidayDate(), 'd')}">25</span>
+                        </span>
+                        <span>
+                            <span class="holiday-name" th:text="${hol.name()}">Christmas</span><br>
+                            <span class="holiday-day" th:text="${#temporals.format(hol.holidayDate(), 'EEEE d MMMM')}">Friday</span>
+                        </span>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="panel">
+                <div class="section-header"><h2>Shortcuts</h2></div>
+                <ul class="link-list">
+                    <li><a th:href="@{/ui/me/profile}"><i class="ph ph-user" aria-hidden="true"></i>Update my phone number</a></li>
+                    <li><a th:href="@{/ui/me/onboarding}"><i class="ph ph-list-checks" aria-hidden="true"></i>Onboarding checklist</a></li>
+                    <li><a th:href="@{/ui/me/separation}"><i class="ph ph-sign-out" aria-hidden="true"></i>Resignation and exit</a></li>
+                    <li><a th:href="@{/change-password}"><i class="ph ph-lock-key" aria-hidden="true"></i>Change password</a></li>
+                </ul>
+            </section>
+        </aside>
     </div>
-</div>
+</main>
 
 </body>
 </html>

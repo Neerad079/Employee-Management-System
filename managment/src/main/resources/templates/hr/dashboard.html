@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="|People Team Overview · ${brandName}|">People Team Overview</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="page"
+      th:with="hour=${#temporals.hour(#temporals.createNow())},
+               greeting=${hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening')},
+               current=${summary.activeEmployees() + summary.onboardingEmployees() + summary.noticePeriodEmployees()},
+               attention=${summary.pendingLeaveRequests() + weekHours.pendingApprovalCount() + summary.openSeparations()}">
+
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <header class="page-bar">
+        <div class="greeting" style="margin:0">
+            <h1 th:text="${greeting}">Good morning</h1>
+            <p th:if="${attention > 0}"
+               th:text="|${#temporals.format(today, 'EEEE d MMMM')}. ${attention} ${attention == 1 ? 'item is' : 'items are'} waiting on the People team.|">
+                Tuesday 1 December. 3 items are waiting on the People team.</p>
+            <p th:if="${attention == 0}"
+               th:text="|${#temporals.format(today, 'EEEE d MMMM')}. Nothing is waiting on you right now.|">Nothing is waiting.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-secondary" th:href="@{/ui/hr/timesheets}"><i class="ph ph-clock" aria-hidden="true"></i>Timesheets</a>
+            <a class="btn btn-primary" th:href="@{/ui/hr/employees/new}"><i class="ph ph-user-plus" aria-hidden="true"></i>Add employee</a>
+        </div>
+    </header>
+
+    <!-- Headcount strip -->
+    <section class="figures" aria-label="Headcount">
+        <a class="figure" th:href="@{/ui/hr/employees}">
+            <span class="figure-value" th:text="${current}">0</span>
+            <span class="figure-label">On the books</span>
+        </a>
+        <a class="figure" th:href="@{/ui/hr/employees(status='ACTIVE')}">
+            <span class="figure-value" th:text="${summary.activeEmployees()}">0</span>
+            <span class="figure-label">Active</span>
+        </a>
+        <a class="figure" th:href="@{/ui/hr/employees(status='ONBOARDING')}">
+            <span class="figure-value" th:text="${summary.onboardingEmployees()}">0</span>
+            <span class="figure-label">Onboarding</span>
+        </a>
+        <a class="figure" th:href="@{/ui/hr/employees(status='NOTICE_PERIOD')}">
+            <span class="figure-value" th:text="${summary.noticePeriodEmployees()}">0</span>
+            <span class="figure-label">On notice</span>
+        </a>
+        <a class="figure" th:href="@{/ui/hr/timesheets}">
+            <span class="figure-value"><th:block th:text="${weekHours.totals().totalText()}">0</th:block><small>h</small></span>
+            <span class="figure-label">Logged this week</span>
+        </a>
+    </section>
+
+    <div class="grid-2-1">
+        <div class="stack">
+            <section class="panel panel-flush">
+                <div class="section-header">
+                    <h2>Needs attention</h2>
+                </div>
+                <ul class="queue">
+                    <li th:classappend="${summary.pendingLeaveRequests() > 0} ? 'has-work' : 'is-clear'">
+                        <a th:href="@{/ui/hr/leaves}">
+                            <span class="queue-count" th:text="${summary.pendingLeaveRequests()}">0</span>
+                            <span class="queue-text"><strong>Leave requests to decide</strong><span>Approve or reject pending leave</span></span>
+                            <i class="ph ph-caret-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                    <li th:classappend="${weekHours.pendingApprovalCount() > 0} ? 'has-work' : 'is-clear'">
+                        <a th:href="@{/ui/hr/timesheets}">
+                            <span class="queue-count" th:text="${weekHours.pendingApprovalCount()}">0</span>
+                            <span class="queue-text"><strong>Timesheets awaiting approval</strong><span>Submitted weeks ready for review</span></span>
+                            <i class="ph ph-caret-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                    <li th:classappend="${summary.openSeparations() > 0} ? 'has-work' : 'is-clear'">
+                        <a th:href="@{/ui/hr/separations}">
+                            <span class="queue-count" th:text="${summary.openSeparations()}">0</span>
+                            <span class="queue-text"><strong>Open resignations</strong><span>Accept, clear or complete exits</span></span>
+                            <i class="ph ph-caret-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                    <li th:classappend="${summary.onboardingEmployees() > 0} ? 'has-work' : 'is-clear'">
+                        <a th:href="@{/ui/hr/onboarding}">
+                            <span class="queue-count" th:text="${summary.onboardingEmployees()}">0</span>
+                            <span class="queue-text"><strong>New joiners onboarding</strong><span>Verify completed checklist tasks</span></span>
+                            <i class="ph ph-caret-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                </ul>
+            </section>
+
+            <div class="grid-1-1">
+                <section class="panel">
+                    <div class="section-header">
+                        <h2>Workforce</h2>
+                        <a class="sub" th:href="@{/ui/hr/employees}">Directory</a>
+                    </div>
+                    <div class="stack-bar" th:if="${summary.totalEmployees() > 0}" role="img"
+                         th:attr="aria-label=|${summary.activeEmployees()} active, ${summary.onboardingEmployees()} onboarding, ${summary.noticePeriodEmployees()} on notice, ${summary.exitedEmployees()} exited|">
+                        <span class="seg-active" th:style="|flex-grow:${summary.activeEmployees()}|"></span>
+                        <span class="seg-onboarding" th:style="|flex-grow:${summary.onboardingEmployees()}|"></span>
+                        <span class="seg-notice" th:style="|flex-grow:${summary.noticePeriodEmployees()}|"></span>
+                        <span class="seg-exited" th:style="|flex-grow:${summary.exitedEmployees()}|"></span>
+                    </div>
+                    <p class="empty-state" th:if="${summary.totalEmployees() == 0}">No employees yet. Add your first one to see the mix.</p>
+                    <div class="legend">
+                        <span><i class="seg-active"></i>Active <b th:text="${summary.activeEmployees()}">0</b></span>
+                        <span><i class="seg-onboarding"></i>Onboarding <b th:text="${summary.onboardingEmployees()}">0</b></span>
+                        <span><i class="seg-notice"></i>On notice <b th:text="${summary.noticePeriodEmployees()}">0</b></span>
+                        <span><i class="seg-exited"></i>Exited <b th:text="${summary.exitedEmployees()}">0</b></span>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="section-header">
+                        <h2>Hours this week</h2>
+                        <a class="sub" th:href="@{/ui/hr/timesheets}">Timesheets</a>
+                    </div>
+                    <div class="stack-bar" th:if="${!weekHours.totals().isEmpty()}" role="img"
+                         th:attr="aria-label=|${weekHours.totals().monetizedText()} monetized hours, ${weekHours.totals().nonMonetizedText()} non-monetized hours|">
+                        <span class="seg-billable" th:style="|flex-grow:${weekHours.totals().monetized()}|"></span>
+                        <span class="seg-nonbillable" th:style="|flex-grow:${weekHours.totals().nonMonetized()}|"></span>
+                    </div>
+                    <p class="helper-msg" th:if="${weekHours.totals().isEmpty()}">No hours logged yet this week.</p>
+                    <div class="legend">
+                        <span><i class="seg-billable"></i>Monetized <b th:text="|${weekHours.totals().monetizedText()}h|">0h</b></span>
+                        <span><i class="seg-nonbillable"></i>Non-monetized <b th:text="|${weekHours.totals().nonMonetizedText()}h|">0h</b></span>
+                    </div>
+                    <p class="helper-msg" style="margin-top:10px"
+                       th:text="|${weekHours.approvedCount()} approved, ${weekHours.submittedCount()} waiting, ${weekHours.notStartedCount() + weekHours.draftCount()} not submitted|">status</p>
+                </section>
+            </div>
+        </div>
+
+        <aside class="stack">
+            <section class="panel">
+                <div class="section-header">
+                    <h2>Holidays</h2>
+                    <a class="sub" th:href="@{/ui/hr/holidays}">Calendar</a>
+                </div>
+                <p th:if="${#lists.isEmpty(summary.upcomingHolidays())}" class="helper-msg">No upcoming holidays. Add them in the calendar.</p>
+                <ul class="date-list" th:if="${!#lists.isEmpty(summary.upcomingHolidays())}">
+                    <li th:each="hol : ${summary.upcomingHolidays()}">
+                        <span class="date-tile" aria-hidden="true">
+                            <span class="m" th:text="${#temporals.format(hol.holidayDate(), 'MMM')}">Dec</span>
+                            <span class="d" th:text="${#temporals.format(hol.holidayDate(), 'd')}">25</span>
+                        </span>
+                        <span>
+                            <span class="holiday-name" th:text="${hol.name()}">Christmas</span><br>
+                            <span class="holiday-day" th:text="${#temporals.format(hol.holidayDate(), 'EEEE d MMMM')}">Friday</span>
+                        </span>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="panel">
+                <div class="section-header">
+                    <h2>Recent activity</h2>
+                    <a class="sub" th:href="@{/ui/hr/audit-logs}">Audit log</a>
+                </div>
+                <p th:if="${#lists.isEmpty(summary.recentAuditLogs())}" class="helper-msg">Nothing recorded yet.</p>
+                <ul class="feed" th:if="${!#lists.isEmpty(summary.recentAuditLogs())}">
+                    <li th:each="entry : ${summary.recentAuditLogs()}">
+                        <div class="feed-title" th:text="${entry.actionLabel()}">Login success</div>
+                        <div class="feed-meta" th:text="|${entry.actorEmail()}, ${#temporals.format(entry.createdAt(), 'd MMM HH:mm')}|">hr, now</div>
+                        <div class="feed-detail" th:if="${entry.details() != null}" th:text="${entry.details()}">details</div>
+                    </li>
+                </ul>
+            </section>
+        </aside>
+    </div>
+</main>
+
+</body>
+</html>

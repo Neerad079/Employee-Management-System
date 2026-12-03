@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="|Audit Log · ${brandName}|">Audit Log</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <div class="header">
+        <div class="title-group">
+            <h1>Audit Trail</h1>
+            <p>Chronological record of authentication events, lifecycle changes, leave decisions, and offboarding actions</p>
+        </div>
+        <div class="actions-cell">
+            <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/dashboard}">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <form class="search-bar" th:action="@{/ui/hr/audit-logs}" method="get">
+        <select name="action" aria-label="Filter by Action">
+            <option value="">All Actions</option>
+            <option th:each="act : ${actions}"
+                    th:value="${act.name()}"
+                    th:text="${act.displayName}"
+                    th:selected="${selectedAction != null and selectedAction.name() == act.name()}">
+            </option>
+        </select>
+
+        <select name="entityType" aria-label="Filter by Entity Type">
+            <option value="">All Entity Types</option>
+            <option th:each="etype : ${entityTypes}"
+                    th:value="${etype}"
+                    th:text="${etype}"
+                    th:selected="${selectedEntityType == etype}">
+            </option>
+        </select>
+
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/audit-logs}">Reset</a>
+    </form>
+
+    <div th:if="${auditPage.totalElements == 0}" class="empty-state">
+        No audit log entries match your filter criteria.
+    </div>
+
+    <div th:if="${auditPage.totalElements > 0}" class="table-responsive">
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Timestamp</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Details</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="entry : ${auditPage.content}">
+                <td th:text="${entry.id()}">1</td>
+                <td th:text="${#temporals.format(entry.createdAt(), 'yyyy-MM-dd HH:mm:ss')}">2026-12-01 10:00:00</td>
+                <td th:text="${entry.actorEmail()}">hr@company.com</td>
+                <td><span class="badge badge-audit" th:text="${entry.actionLabel()}">Action</span></td>
+                <td>
+                    <span th:text="${entry.entityType()}">EMPLOYEE</span>
+                    <span th:if="${entry.entityId() != null}" th:text="' #' + ${entry.entityId()}">#1</span>
+                </td>
+                <td th:text="${entry.details()}">Details</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${auditPage.totalElements > 0}" class="pagination-bar">
+        <span th:text="'Showing page ' + (${auditPage.number} + 1) + ' of ' + ${auditPage.totalPages} + ' (' + ${auditPage.totalElements} + ' entries)'">
+            Page 1
+        </span>
+        <div class="actions-cell">
+            <a th:if="${auditPage.hasPrevious()}"
+               class="btn btn-secondary btn-sm"
+               th:href="@{/ui/hr/audit-logs(action=${selectedAction != null ? selectedAction.name() : null}, entityType=${!selectedEntityType.isEmpty() ? selectedEntityType : null}, page=${auditPage.number - 1})}">
+                &larr; Previous
+            </a>
+            <a th:if="${auditPage.hasNext()}"
+               class="btn btn-secondary btn-sm"
+               th:href="@{/ui/hr/audit-logs(action=${selectedAction != null ? selectedAction.name() : null}, entityType=${!selectedEntityType.isEmpty() ? selectedEntityType : null}, page=${auditPage.number + 1})}">
+                Next &rarr;
+            </a>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

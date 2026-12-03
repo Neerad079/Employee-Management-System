@@ -3,151 +3,150 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Employee Details - HR Portal</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title th:text="|${employee.fullName()} · ${brandName}|">Employee</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
 </head>
 <body>
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<div class="container" style="max-width: 760px;">
-    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
-    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+<main class="page">
+    <div th:if="${successMessage}" class="alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert-error" role="alert" th:text="${errorMessage}"></div>
 
     <div th:if="${temporaryPassword}" class="credential-box">
-        <h3>One-Time Login Credentials (Shown Once)</h3>
-        <p>Share these credentials securely with the employee. They will be forced to change this password on first login.</p>
+        <h3>Sign-in details, shown once</h3>
+        <p>Share these with the employee privately. They'll set their own password the first time they sign in.</p>
         <div class="credential-row">
-            <span>Email:</span>
+            <span>Email</span>
             <code class="mono-code" th:text="${createdAccountEmail}">user@company.com</code>
         </div>
         <div class="credential-row">
-            <span>Temporary Password:</span>
+            <span>Temporary password</span>
             <code class="mono-code" th:text="${temporaryPassword}">TempPass123!</code>
         </div>
     </div>
 
-    <div class="header">
-        <div class="title-group">
-            <h1 th:text="${employee.fullName()}">Employee Details</h1>
-            <p>Profile information, linked account, and lifecycle status</p>
-        </div>
-        <a class="btn btn-secondary btn-sm" th:href="@{/ui/hr/employees}">Back to Directory</a>
-    </div>
+    <a class="back-link" th:href="@{/ui/hr/employees}">
+        <i class="ph ph-caret-left" aria-hidden="true"></i>Employee directory
+    </a>
 
-    <table class="detail-table">
-        <tr>
-            <th>Employee ID</th>
-            <td th:text="${employee.employeeId}"></td>
-        </tr>
-        <tr>
-            <th>Employee Code</th>
-            <td th:text="${employee.employeeCode}"></td>
-        </tr>
-        <tr>
-            <th>First Name</th>
-            <td th:text="${employee.firstName}"></td>
-        </tr>
-        <tr>
-            <th>Last Name</th>
-            <td th:text="${employee.lastName != null ? employee.lastName : '-'}"></td>
-        </tr>
-        <tr>
-            <th>Email</th>
-            <td th:text="${employee.email}"></td>
-        </tr>
-        <tr>
-            <th>Phone Number</th>
-            <td th:text="${employee.phoneNo}"></td>
-        </tr>
-        <tr>
-            <th>Department</th>
-            <td th:text="${employee.department}"></td>
-        </tr>
-        <tr>
-            <th>Designation</th>
-            <td th:text="${employee.designation}"></td>
-        </tr>
-        <tr>
-            <th>Salary</th>
-            <td th:text="${#numbers.formatDecimal(employee.salary, 1, 'COMMA', 2, 'POINT')}"></td>
-        </tr>
-        <tr>
-            <th>Reporting Manager</th>
-            <td th:text="${employee.managerName != null ? employee.managerName : '-'}"></td>
-        </tr>
-        <tr>
-            <th>Joining Date</th>
-            <td th:text="${employee.joiningDate}"></td>
-        </tr>
-        <tr th:if="${employee.exitDate != null}">
-            <th>Exit Date</th>
-            <td th:text="${employee.exitDate}"></td>
-        </tr>
-        <tr>
-            <th>Lifecycle Status</th>
-            <td>
-                <span th:text="${employee.status.displayName}"
-                      th:class="${employee.status.name() == 'ACTIVE' ? 'badge badge-active'
-                                 : (employee.status.name() == 'ONBOARDING' ? 'badge badge-onboarding'
-                                 : (employee.status.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
-                                 : 'badge badge-exited'))}">
-                </span>
-            </td>
-        </tr>
-        <tr th:if="${accountSummary != null}">
-            <th>Login Account</th>
-            <td>
-                <span th:text="${accountSummary.role()}" class="badge badge-onboarding"></span>
-                <span th:if="${accountSummary.enabled()}" class="badge badge-active">Enabled</span>
-                <span th:if="${!accountSummary.enabled()}" class="badge badge-exited">Disabled</span>
-                <span th:if="${accountSummary.mustChangePassword()}" class="badge badge-notice">Password Reset Pending</span>
-            </td>
-        </tr>
-        <tr>
-            <th>Created At</th>
-            <td th:text="${#temporals.format(employee.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
-        </tr>
-        <tr>
-            <th>Updated At</th>
-            <td th:text="${#temporals.format(employee.updatedAt, 'yyyy-MM-dd HH:mm')}"></td>
-        </tr>
-    </table>
-
-    <div th:if="${allowedNextStatuses != null and !allowedNextStatuses.isEmpty()}" class="lifecycle-panel">
-        <div class="lifecycle-header">
-            <h3>Lifecycle Transitions</h3>
-            <p>Allowed transitions from <strong th:text="${employee.status.displayName}"></strong></p>
+    <header class="page-bar">
+        <div class="profile-head">
+            <span class="avatar avatar-lg" aria-hidden="true"
+                  th:text="${#strings.substring(employee.firstName, 0, 1) + (employee.lastName != null and !employee.lastName.isBlank() ? #strings.substring(employee.lastName, 0, 1) : '')}">AS</span>
+            <div>
+                <h1 th:text="${employee.fullName()}">Employee</h1>
+                <p class="profile-sub" th:text="|${employee.designation}, ${employee.department}|">Engineer, Engineering</p>
+                <div class="profile-badges">
+                    <span th:text="${employee.status.displayName}"
+                          th:class="${employee.status.name() == 'ACTIVE' ? 'badge badge-active'
+                                     : (employee.status.name() == 'ONBOARDING' ? 'badge badge-onboarding'
+                                     : (employee.status.name() == 'NOTICE_PERIOD' ? 'badge badge-notice'
+                                     : 'badge badge-exited'))}">Active</span>
+                    <th:block th:if="${accountSummary != null}">
+                        <span th:if="${!accountSummary.enabled()}" class="badge badge-exited">Sign-in disabled</span>
+                        <span th:if="${accountSummary.mustChangePassword()}" class="badge badge-notice">Hasn't set a password yet</span>
+                    </th:block>
+                </div>
+            </div>
         </div>
-        <div class="actions-cell" style="flex-wrap: wrap;">
-            <form th:each="nextStatus : ${allowedNextStatuses}"
-                  th:action="@{/ui/hr/employees/{id}/status(id=${employee.employeeId})}"
-                  method="post"
-                  style="display: inline;"
-                  th:onsubmit="${nextStatus.name() == 'EXITED'} ? 'return confirm(\'Mark employee as EXITED? This is final and disables their login account.\');' : 'return true;'">
-                <input type="hidden" name="status" th:value="${nextStatus.name()}">
-                <button type="submit"
-                        th:class="${nextStatus.name() == 'EXITED' ? 'btn btn-danger btn-sm' : 'btn btn-secondary btn-sm'}"
-                        th:text="'Move to ' + ${nextStatus.displayName}">
-                    Transition
-                </button>
-            </form>
+        <div class="page-actions">
+            <a class="btn btn-secondary" th:href="@{/ui/hr/onboarding/employees/{id}(id=${employee.employeeId})}">Onboarding checklist</a>
+            <a th:if="${employee.status.name() != 'EXITED'}" class="btn btn-primary"
+               th:href="@{/ui/hr/employees/{id}/edit(id=${employee.employeeId})}"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Edit</a>
         </div>
-    </div>
+    </header>
 
-    <div class="form-actions">
-        <a th:if="${employee.status.name() != 'EXITED'}"
-           class="btn btn-primary"
-           th:href="@{/ui/hr/employees/{id}/edit(id=${employee.employeeId})}">
-            Edit Employee
-        </a>
-        <a class="btn btn-secondary"
-           th:href="@{/ui/hr/onboarding/employees/{id}(id=${employee.employeeId})}">
-            Onboarding Checklist
-        </a>
-        <a class="btn btn-secondary" th:href="@{/ui/hr/employees}">Back to Employee List</a>
+    <div class="grid-2-1">
+        <div class="stack">
+            <section class="panel">
+                <div class="section-header"><h2>Employment</h2></div>
+                <dl class="dl-grid">
+                    <div><dt>Employee code</dt><dd th:text="${employee.employeeCode}"></dd></div>
+                    <div><dt>Joined</dt><dd th:text="${#temporals.format(employee.joiningDate, 'd MMM yyyy')}"></dd></div>
+                    <div th:if="${employee.exitDate != null}"><dt>Exited</dt><dd th:text="${#temporals.format(employee.exitDate, 'd MMM yyyy')}"></dd></div>
+                    <div><dt>Department</dt><dd th:text="${employee.department}"></dd></div>
+                    <div><dt>Designation</dt><dd th:text="${employee.designation}"></dd></div>
+                    <div><dt>Reports to</dt><dd th:text="${employee.managerName != null ? employee.managerName : 'No manager set'}"></dd></div>
+                    <div><dt>Salary</dt><dd class="tabular" th:text="${#numbers.formatDecimal(employee.salary, 1, 'COMMA', 2, 'POINT')}"></dd></div>
+                </dl>
+            </section>
+
+            <section class="panel">
+                <div class="section-header"><h2>Contact and sign-in</h2></div>
+                <dl class="dl-grid">
+                    <div><dt>Email</dt><dd th:text="${employee.email}"></dd></div>
+                    <div><dt>Phone</dt><dd class="tabular" th:text="${employee.phoneNo}"></dd></div>
+                    <div th:if="${accountSummary != null}"><dt>Portal role</dt><dd th:text="${accountSummary.role().name() == 'HR'} ? 'People team' : 'Employee'"></dd></div>
+                    <div th:if="${accountSummary != null}"><dt>Sign-in</dt><dd th:text="${accountSummary.enabled()} ? 'Enabled' : 'Disabled'"></dd></div>
+                </dl>
+            </section>
+
+            <section th:if="${allowedNextStatuses != null and !allowedNextStatuses.isEmpty()}" class="panel">
+                <div class="section-header">
+                    <h2>Change status</h2>
+                    <span class="sub" th:text="|Currently ${employee.status.displayName}|">Currently Active</span>
+                </div>
+                <div class="actions-cell" style="flex-wrap: wrap;">
+                    <form th:each="nextStatus : ${allowedNextStatuses}"
+                          th:action="@{/ui/hr/employees/{id}/status(id=${employee.employeeId})}" method="post"
+                          th:onsubmit="${nextStatus.name() == 'EXITED'} ? 'return confirm(\'Mark this employee as exited? This is final and turns off their sign-in.\');' : 'return true;'">
+                        <input type="hidden" name="status" th:value="${nextStatus.name()}">
+                        <button type="submit"
+                                th:class="${nextStatus.name() == 'EXITED' ? 'btn btn-danger btn-sm' : 'btn btn-secondary btn-sm'}"
+                                th:text="'Move to ' + ${nextStatus.displayName}">Transition</button>
+                    </form>
+                </div>
+            </section>
+
+            <section th:if="${employee.status.name() != 'EXITED'}" class="panel danger-zone">
+                <div class="section-header">
+                    <h2>Deactivate</h2>
+                    <form th:action="@{/ui/hr/employees/{id}/deactivate(id=${employee.employeeId})}" method="post"
+                          onsubmit="return confirm('Mark this employee as exited? Their record stays as read-only history.');">
+                        <button type="submit" class="btn btn-danger btn-sm">Deactivate employee</button>
+                    </form>
+                </div>
+                <p class="helper-msg">Exits the employee immediately and turns off their sign-in. For a normal resignation, use Offboarding instead.</p>
+            </section>
+        </div>
+
+        <aside class="stack">
+            <section class="panel" th:if="${hoursThisMonth != null}">
+                <div class="section-header">
+                    <h2>Hours logged</h2>
+                    <a class="sub" th:href="@{/ui/hr/timesheets}">Timesheets</a>
+                </div>
+                <p class="helper-msg" th:text="${hoursThisMonth.monthLabel()}">December 2026</p>
+                <p class="figure-value"><th:block th:text="${hoursThisMonth.logged().totalText()}">0</th:block><small>h</small></p>
+                <div class="stack-bar" style="margin-top:10px" th:if="${!hoursThisMonth.logged().isEmpty()}" aria-hidden="true">
+                    <span class="seg-billable" th:style="|flex-grow:${hoursThisMonth.logged().monetized()}|"></span>
+                    <span class="seg-nonbillable" th:style="|flex-grow:${hoursThisMonth.logged().nonMonetized()}|"></span>
+                </div>
+                <div class="legend">
+                    <span><i class="seg-billable"></i>Monetized <b th:text="${hoursThisMonth.logged().monetizedText()}">0</b></span>
+                    <span><i class="seg-nonbillable"></i>Non-monetized <b th:text="${hoursThisMonth.logged().nonMonetizedText()}">0</b></span>
+                </div>
+                <dl class="dl-grid" style="margin-top:16px">
+                    <div><dt>Approved</dt><dd th:text="|${hoursThisMonth.approved().totalText()} h|">0 h</dd></div>
+                    <div><dt>On-site / from home</dt><dd th:text="|${hoursThisMonth.logged().onSiteText()} h / ${hoursThisMonth.logged().wfhText()} h|">0 / 0</dd></div>
+                    <div th:if="${hoursLastMonth != null}"><dt th:text="${hoursLastMonth.monthLabel()}">Last month</dt>
+                        <dd th:text="|${hoursLastMonth.logged().totalText()} h logged, ${hoursLastMonth.approved().monetizedText()} h paid|">0 h</dd></div>
+                </dl>
+            </section>
+
+            <section class="panel">
+                <div class="section-header"><h2>Record</h2></div>
+                <dl class="dl-grid">
+                    <div><dt>Created</dt><dd th:text="${#temporals.format(employee.createdAt, 'd MMM yyyy, HH:mm')}"></dd></div>
+                    <div><dt>Last updated</dt><dd th:text="${#temporals.format(employee.updatedAt, 'd MMM yyyy, HH:mm')}"></dd></div>
+                    <div><dt>Internal ID</dt><dd th:text="${employee.employeeId}"></dd></div>
+                </dl>
+            </section>
+        </aside>
     </div>
-</div>
+</main>
 
 </body>
 </html>

@@ -53,7 +53,7 @@ public class AuthPageController {
                 .anyMatch(Role.HR.asAuthority()::equals);
 
         if (isHr) {
-            return "redirect:/ui/hr/employees";
+            return "redirect:/ui/hr/dashboard";
         }
         return "redirect:/ui/me/dashboard";
     }
@@ -119,8 +119,8 @@ public class AuthPageController {
     @RequestMapping("/access-denied")
     public String accessDeniedPage(Model model) {
         model.addAttribute("statusCode", 403);
-        model.addAttribute("errorTitle", "Access Denied");
-        model.addAttribute("errorMessage", "You do not have permission to view this page.");
+        model.addAttribute("errorTitle", "No access");
+        model.addAttribute("errorMessage", "Your account doesn't have permission for this page.");
         return "error/error";
     }
 

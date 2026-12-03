@@ -1,5 +1,7 @@
 package employee.managment.auth;
 
+import employee.managment.audit.AuditAction;
+import employee.managment.audit.AuditService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,6 +15,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,13 +25,16 @@ class PasswordServiceTest {
     @Mock
     private UserAccountRepository userAccountRepository;
 
+    @Mock
+    private AuditService auditService;
+
     private PasswordEncoder passwordEncoder;
     private PasswordService passwordService;
 
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
-        passwordService = new PasswordService(userAccountRepository, passwordEncoder);
+        passwordService = new PasswordService(userAccountRepository, passwordEncoder, auditService);
     }
 
     @Test
@@ -48,6 +54,8 @@ class PasswordServiceTest {
         CustomUserDetails updated = passwordService.changePassword(1L, "OldPass@123", "BrandNew@456");
 
         verify(userAccountRepository).save(user);
+        verify(auditService).recordWithActor(eq(1L), eq("emp@company.com"),
+                eq(AuditAction.PASSWORD_CHANGED), eq("USER_ACCOUNT"), eq(1L), any());
         assertThat(user.isMustChangePassword()).isFalse();
         assertThat(passwordEncoder.matches("BrandNew@456", user.getPasswordHash())).isTrue();
         assertThat(updated.isMustChangePassword()).isFalse();

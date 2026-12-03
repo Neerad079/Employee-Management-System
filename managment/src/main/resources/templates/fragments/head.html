@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <!--
+      Shared <head> assets for every page. Usage inside a page's <head>:
+        <th:block th:replace="~{fragments/head :: assets}"></th:block>
+      The inline script runs before first paint so the chosen theme never flashes.
+      Theme preference: localStorage 'orbit.theme' = 'light' | 'dark' | absent (follow the system).
+    -->
+    <th:block th:fragment="assets">
+        <script>
+            (function () {
+                try {
+                    var t = localStorage.getItem('orbit.theme');
+                    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+                } catch (e) { /* storage unavailable: follow the system theme */ }
+            })();
+        </script>
+        <meta name="color-scheme" content="light dark">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet"
+              href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Geist:wght@400..700&display=swap">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+        <link rel="stylesheet" th:href="@{/css/style.css}">
+        <script th:src="@{/js/orbit.js}" defer></script>
+    </th:block>
+</head>
+</html>

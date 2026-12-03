@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Employee Management System</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
 </head>
 <body>
 
 <div class="container" style="max-width: 600px; text-align: center; margin-top: 60px;">
-    <h1 style="font-size: 1.75rem; margin-bottom: 12px; color: #0f172a;" th:text="${message}">Welcome</h1>
-    <p style="color: #64748b; margin-bottom: 24px;">Thymeleaf template rendering is working successfully.</p>
+    <h1 style="font-size: 1.75rem; margin-bottom: 12px; color: var(--ink);" th:text="${message}">Welcome</h1>
+    <p style="color: var(--muted); margin-bottom: 24px;">Thymeleaf template rendering is working successfully.</p>
     <div>
         <a class="btn btn-primary" th:href="@{/ui/hr/employees}">Open Employee Directory</a>
     </div>
